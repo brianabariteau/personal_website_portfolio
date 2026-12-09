@@ -6,7 +6,10 @@ const portfolio = document.querySelector(".portfolio");
 const bookPages = portfolio.querySelector(".book-pages");
 const contentsPage = bookPages.querySelector(".contents-page");
 const readingPage = bookPages.querySelector(".reading-page");
-const contentsTitle = contentsPage.querySelector("h1");
+const contents = contentsPage.querySelector(".contents-content");
+const contentsBorder = contents.querySelector(".page-border");
+const contentsTitle = contents.querySelector("h1");
+const chapterTitle = contentsPage.querySelector(".chapter-title");
 const contentsLinks = [...contentsPage.querySelectorAll(".chapter-nav a")];
 const pageControls = portfolio.querySelector(".page-controls");
 const previous = pageControls.querySelector('[data-page-step="-1"]');
@@ -22,6 +25,8 @@ const siteAudio = initializeSiteAudio();
 const projectRace = initializeProjectRace(portfolio.querySelector("[data-project-race]"), siteAudio);
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
+const introduction = pages[0];
+const chapterHeadings = pages.map(page => page.querySelector(".chapter-heading"));
 const pageByHash = new Map(pages.map((page, index) => ["#" + page.dataset.bookPage, index]));
 
 let currentPage = 0;
@@ -69,18 +74,30 @@ function showPortfolio(index, { focus = false, animated = false } = {}) {
 function displayPage(index, focus) {
   currentPage = index;
   const activePage = pages[index];
-  const hash = "#" + activePage.dataset.bookPage;
   portfolio.dataset.currentPage = activePage.dataset.bookPage;
   for (const page of pages) page.hidden = page !== activePage;
+  contents.hidden = index !== 0;
+  arrangeSpread();
   projectRace?.setActive(activePage.dataset.bookPage === "projects");
-  for (const link of contentsLinks) {
-    if (link.hash === hash) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
   previous.disabled = contentsButton.disabled = index === 0;
   next.disabled = index === pages.length - 1;
   pageCount.textContent = `Page ${index + 1} of ${pages.length}`;
-  if (focus) (index === 0 ? contentsTitle : activePage.querySelector("h2")).focus({ preventScroll: true });
+  if (focus) (index === 0 ? contentsTitle : chapterHeadings[index].querySelector("h2")).focus({ preventScroll: true });
+}
+
+function arrangeSpread() {
+  const focused = document.activeElement;
+  const introParent = singlePage.matches ? contentsBorder : readingPage;
+  if (introduction.parentElement !== introParent) introParent.prepend(introduction);
+
+  const currentHeading = chapterTitle.firstElementChild;
+  const nextHeading = singlePage.matches ? null : chapterHeadings[currentPage];
+  if (currentHeading !== nextHeading) {
+    if (currentHeading) pages[chapterHeadings.indexOf(currentHeading)].prepend(currentHeading);
+    if (nextHeading) chapterTitle.append(nextHeading);
+  }
+  chapterTitle.hidden = !nextHeading;
+  if (focused?.isConnected && focused !== document.activeElement) focused.focus({ preventScroll: true });
 }
 
 function followAddress(focus = false) {
@@ -181,6 +198,7 @@ bookPages.addEventListener("lostpointercapture", (event) => {
 });
 window.addEventListener("blur", cancelReadingTurn);
 window.addEventListener("resize", cancelReadingTurn);
+singlePage.addEventListener("change", arrangeSpread);
 
 motion.addEventListener("change", () => {
   if (!motion.matches) return;
@@ -215,22 +233,21 @@ function turnTo(target) {
   settleTurn(true);
 }
 
-function previewPage(index, showContents = false) {
-  const showLeftPage = showContents || (singlePage.matches && index === 0);
+function previewPage(index, leftFace = false) {
+  const showLeftPage = leftFace || (singlePage.matches && index === 0);
   const source = showLeftPage ? contentsPage : readingPage;
   const panel = source.cloneNode(false);
-  const content = (showLeftPage ? source.firstElementChild : pages[index]).cloneNode(true);
+  const content = (showLeftPage ? (index === 0 ? contents : chapterTitle) : pages[index]).cloneNode(true);
+  if (showLeftPage && index !== 0) {
+    content.replaceChildren(chapterHeadings[index].cloneNode(true));
+  } else if (!singlePage.matches && !showLeftPage) {
+    content.querySelector(".chapter-heading")?.remove();
+  }
   content.hidden = false;
   content.removeAttribute("data-book-page");
   content.removeAttribute("aria-labelledby");
   for (const element of content.querySelectorAll("[id]")) element.removeAttribute("id");
   projectRace?.preparePreview(content);
-  if (showLeftPage) {
-    for (const link of content.querySelectorAll(".chapter-nav a")) {
-      if (link.hash === "#" + pages[index].dataset.bookPage) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
-  }
   panel.append(content);
   return panel;
 }
@@ -271,9 +288,10 @@ function beginTurn(target, phase = "settle") {
   sheet.append(leaf);
 
   let underlay;
-  if (forward) {
-    underlay = previewPage(target);
+  if (forward || !singlePage.matches) {
+    underlay = previewPage(target, !forward);
     underlay.classList.add("turn-underlay");
+    underlay.classList.toggle("turn-underlay-left", !forward);
     underlay.setAttribute("aria-hidden", "true");
     underlay.inert = true;
     bookPages.append(underlay);

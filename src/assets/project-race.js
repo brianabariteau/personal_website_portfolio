@@ -183,10 +183,6 @@ export function initializeProjectRace(race, sound) {
   }
 
   function startCountdown() {
-    if (started) {
-      updateDrivingSound();
-      return;
-    }
     let lit = 0;
 
     function advance() {
@@ -206,6 +202,19 @@ export function initializeProjectRace(race, sound) {
     }
 
     signalTimer = setTimeout(advance, 420);
+  }
+
+  function resetRace() {
+    clearTimeout(signalTimer);
+    started = false;
+    distance = startLine - GRID_SPACING;
+    lane = 0;
+    blockedCheckpoint = -1;
+    for (const checkpoint of checkpoints) checkpoint.discovered = false;
+    progress.textContent = "0 / " + checkpoints.length + " stops explored";
+    for (const lamp of lamps) lamp.removeAttribute("data-lit");
+    startMessage.textContent = "Wait for lights out";
+    pause();
   }
 
   function snapshotOverhead() {
@@ -252,6 +261,7 @@ export function initializeProjectRace(race, sound) {
 
   function enterRace() {
     if (!active || immersive || !panel.hidden) return;
+    resetRace();
     sound.prepareRace();
     const origin = windowFrame.getBoundingClientRect();
     const snapshot = snapshotOverhead();
@@ -273,11 +283,7 @@ export function initializeProjectRace(race, sound) {
     sizeTrack();
     render();
     track.focus({ preventScroll: true });
-    if (!started) {
-      startMessage.textContent = "Wait for lights out";
-      for (const lamp of lamps) lamp.removeAttribute("data-lit");
-      startSignal.hidden = false;
-    }
+    startSignal.hidden = false;
 
     if (reduceMotion.matches) {
       startCountdown();
