@@ -131,9 +131,60 @@
               <h2 id="about" tabindex="-1">About</h2>
               <p>I’m putting together a collection of my programming projects and the things I’m curious about outside of code.</p>
             </section>
-            <section class="paper-content chapter" data-book-page="projects" aria-labelledby="projects">
-              <h2 id="projects" tabindex="-1">Projects</h2>
-              <p>Project write-ups, links to public GitHub repositories, and short video pitches will go here.</p>
+            <section class="paper-content chapter project-chapter" data-book-page="projects" aria-labelledby="projects">
+              <header class="project-heading">
+                <h2 id="projects" tabindex="-1">Projects</h2>
+                <p>Circuit Gilles-Villeneuve</p>
+              </header>
+              <div class="project-fallback">
+                <ul>
+                  <li><a href="https://github.com/brianabariteau/MythoBattle">MythoBattle</a> — A Greek mythology battle game.</li>
+                  <li><a href="https://github.com/brianabariteau/personal_website_portfolio">Personal Portfolio</a> — This interactive library and book.</li>
+                </ul>
+              </div>
+              <div class="project-race" data-project-race hidden>
+                <div class="race-window">
+                  <div class="race-bar">
+                    <span data-race-progress role="status">0 / 3 stops explored</span>
+                    <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
+                  </div>
+                  <canvas class="race-track" data-race-track tabindex="0" aria-label="Playable circuit" aria-describedby="race-help"></canvas>
+                </div>
+                <div class="race-actions">
+                  <div class="race-driving" role="group" aria-label="Driving controls">
+                    <button type="button" data-race-control="left" aria-label="Steer left">←</button>
+                    <button type="button" data-race-control="right" aria-label="Steer right">→</button>
+                    <button type="button" data-race-control="brake">Brake</button>
+                    <button type="button" data-race-control="throttle">Drive</button>
+                  </div>
+                  <button class="race-index-button" type="button" data-race-index>Project index</button>
+                </div>
+                <p class="race-help" id="race-help">Hold Drive and steer through the glowing markers.<span class="race-key-help"> Focus the track for arrow keys or WASD.</span></p>
+                <div class="race-panel" data-race-panel role="dialog" aria-labelledby="race-panel-title" hidden>
+                  <div class="race-card">
+                    <div class="race-card-header">
+                      <h3 id="race-panel-title" tabindex="-1"></h3>
+                      <button type="button" data-race-close aria-label="Back to the track">×</button>
+                    </div>
+                    <div class="race-project-index" data-race-project-index hidden>
+                      <button type="button" data-race-stop="0">1. MythoBattle</button>
+                      <button type="button" data-race-stop="1">2. Personal Portfolio</button>
+                      <button type="button" data-race-stop="2">3. Open project slot</button>
+                    </div>
+                    <div class="race-project" data-race-project="0" data-title="MythoBattle" hidden>
+                      <p>A Web Programming I project. Choose from 20 Greek gods and battle in single-player or share a screen for a local match.</p>
+                      <a href="https://github.com/brianabariteau/MythoBattle" target="_blank" rel="noopener">View on GitHub</a>
+                    </div>
+                    <div class="race-project" data-race-project="1" data-title="Personal Portfolio" hidden>
+                      <p>An Eleventy portfolio with a moving library scene, a draggable book, and a playable circuit. You’re exploring it now.</p>
+                      <a href="https://github.com/brianabariteau/personal_website_portfolio" target="_blank" rel="noopener">View on GitHub</a>
+                    </div>
+                    <div class="race-project" data-race-project="2" data-title="Open project slot" hidden>
+                      <p>This stop is reserved for the next project.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </section>
             <section class="paper-content chapter" data-book-page="experience" aria-labelledby="experience">
               <h2 id="experience" tabindex="-1">Experience</h2>

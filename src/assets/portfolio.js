@@ -1,3 +1,5 @@
+import { initializeProjectRace } from "./project-race.js";
+
 const entrance = document.querySelector(".entrance");
 const portfolio = document.querySelector(".portfolio");
 const bookPages = portfolio.querySelector(".book-pages");
@@ -15,6 +17,7 @@ const book = document.querySelector(".book");
 const canvas = document.querySelector(".sparks");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const singlePage = matchMedia("(max-width: 640px)");
+const projectRace = initializeProjectRace(portfolio.querySelector("[data-project-race]"));
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
 const pageByHash = new Map(pages.map((page, index) => ["#" + page.dataset.bookPage, index]));
@@ -40,6 +43,7 @@ function resetOpening() {
 function showLibrary(focus = false) {
   resetOpening();
   cancelReadingTurn();
+  projectRace?.setActive(false);
   entrance.hidden = false;
   portfolio.hidden = true;
   if (focus) {
@@ -66,6 +70,7 @@ function displayPage(index, focus) {
   const hash = "#" + activePage.dataset.bookPage;
   portfolio.dataset.currentPage = activePage.dataset.bookPage;
   for (const page of pages) page.hidden = page !== activePage;
+  projectRace?.setActive(activePage.dataset.bookPage === "projects");
   for (const link of contentsLinks) {
     if (link.hash === hash) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -146,7 +151,7 @@ window.addEventListener("keydown", (event) => {
 
 bookPages.addEventListener("pointerdown", (event) => {
   if (turn || drag || !event.isPrimary || !shouldIntercept(event)) return;
-  if (event.target.closest("button, input, textarea, select, [contenteditable]")) return;
+  if (event.target.closest("[data-project-race], button, input, textarea, select, [contenteditable]")) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: leafWidth(), progress: 0 };
 });
 
@@ -216,6 +221,7 @@ function previewPage(index, showContents = false) {
   content.removeAttribute("data-book-page");
   content.removeAttribute("aria-labelledby");
   for (const element of content.querySelectorAll("[id]")) element.removeAttribute("id");
+  projectRace?.preparePreview(content);
   if (showLeftPage) {
     for (const link of content.querySelectorAll(".chapter-nav a")) {
       if (link.hash === "#" + pages[index].dataset.bookPage) link.setAttribute("aria-current", "page");
@@ -227,6 +233,7 @@ function previewPage(index, showContents = false) {
 }
 
 function beginTurn(target, phase = "settle") {
+  projectRace?.pause();
   const forward = target > currentPage;
   const width = leafWidth();
   const front = previewPage(forward ? currentPage : target);
