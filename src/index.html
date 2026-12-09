@@ -145,10 +145,15 @@
               <div class="project-race" data-project-race hidden>
                 <div class="race-window">
                   <div class="race-bar">
+                    <span class="race-circuit-name">Circuit Gilles-Villeneuve</span>
                     <span data-race-progress role="status">0 / 3 stops explored</span>
                     <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
+                    <button class="race-exit" type="button" data-race-exit>Back to book</button>
                   </div>
-                  <canvas class="race-track" data-race-track tabindex="0" aria-label="Playable circuit" aria-describedby="race-help"></canvas>
+                  <canvas class="race-track" data-race-track tabindex="-1" aria-label="Playable circuit" aria-describedby="race-help"></canvas>
+                  <button class="race-enter" type="button" aria-haspopup="dialog" data-race-enter>
+                    <span class="race-invitation">Click on the window</span>
+                  </button>
                 </div>
                 <div class="race-actions">
                   <div class="race-driving" role="group" aria-label="Driving controls">
@@ -159,7 +164,7 @@
                   </div>
                   <button class="race-index-button" type="button" data-race-index>Project index</button>
                 </div>
-                <p class="race-help" id="race-help">Hold Drive and steer through the glowing markers.<span class="race-key-help"> Focus the track for arrow keys or WASD.</span></p>
+                <p class="race-help" id="race-help">Hold Drive to reach the glowing markers.<span class="race-key-help"> Use arrow keys or WASD to drive.</span></p>
                 <div class="race-panel" data-race-panel role="dialog" aria-labelledby="race-panel-title" hidden>
                   <div class="race-card">
                     <div class="race-card-header">
@@ -216,5 +221,6 @@
         </nav>
       </div>
     </main>
+    <dialog class="race-immersive" aria-label="Circuit Gilles-Villeneuve race"></dialog>
   </body>
 </html>

@@ -769,6 +769,7 @@ h1:focus, h2:focus { outline: none; }
   width: min(100%, max(12rem, calc((100dvh - 11rem) * 2.25)));
 }
 .race-window {
+  position: relative;
   overflow: hidden;
   border: 1px solid #aa8453;
   border-radius: 5px;
@@ -786,6 +787,7 @@ h1:focus, h2:focus { outline: none; }
   font-size: clamp(.65rem, 1.6vw, .77rem);
   font-weight: 600;
 }
+.race-circuit-name, .race-bar .race-exit { display: none; }
 .race-speed { font-variant-numeric: tabular-nums; }
 .race-track {
   display: block;
@@ -881,6 +883,146 @@ h1:focus, h2:focus { outline: none; }
 .race-project a { display: inline-block; margin-top: .55em; font-weight: 600; text-underline-offset: .2em; }
 .race-project-index { display: grid; gap: .2rem; }
 .race-project-index button { text-align: left; }
+
+.project-race .race-enter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.project-race .race-enter:hover { background: #fcd88b12; }
+.project-race .race-enter:focus-visible { outline-color: #ffd989; outline-offset: -3px; }
+.race-invitation {
+  position: absolute;
+  top: clamp(1.55rem, 4dvh, 2.6rem);
+  right: clamp(.45rem, 3%, 1rem);
+  padding: .46em .88em;
+  border: 1px solid #ffe8a8;
+  border-radius: 2em;
+  color: #4c2d1e;
+  background: radial-gradient(ellipse at 45% 10%, #fff6d9, #f6cf82);
+  box-shadow: 0 0 1rem #ffd071ad, 0 0 1.8rem #eeb95a58;
+  font: 600 clamp(.8rem, 2vw, 1.17rem)/1.05 var(--serif);
+  animation: invitation-float 3.6s ease-in-out infinite;
+}
+.race-invitation::before, .race-invitation::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: #ffe4a4;
+  box-shadow: 0 0 .4rem #ffce75;
+}
+.race-invitation::before { width: .35em; height: .35em; right: 1.1em; bottom: -.52em; }
+.race-invitation::after { width: .21em; height: .21em; right: .89em; bottom: -.84em; }
+@keyframes invitation-float { 50% { transform: translateY(-3px); } }
+.reading-page .race-actions { justify-content: end; }
+.reading-page :is(.race-driving, .race-help) { display: none; }
+
+.race-immersive {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #fff1ce;
+}
+.race-immersive::backdrop { background: #140e0be8; animation: race-veil 580ms ease-out both; }
+@keyframes race-veil { from { opacity: .12; } }
+.race-immersive .project-race {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: top left;
+  background: #203c31;
+}
+.race-immersive .race-window { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 0; }
+.race-immersive .race-track { position: absolute; inset: 0; height: 100%; cursor: default; }
+.race-immersive .race-enter { display: none; }
+.race-immersive .race-bar {
+  position: absolute;
+  z-index: 4;
+  inset: max(.65rem, env(safe-area-inset-top)) clamp(.55rem, 2vw, 1.5rem) auto;
+  align-items: center;
+  justify-content: start;
+  gap: clamp(.5rem, 2vw, 1.4rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff1ce;
+  text-shadow: 0 1px 4px #18251c;
+  font-size: clamp(.65rem, 1.6vw, .95rem);
+  pointer-events: none;
+}
+.race-immersive .race-circuit-name { display: inline; }
+.race-immersive .race-bar .race-exit {
+  display: block;
+  margin-left: auto;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.race-immersive .race-actions {
+  position: absolute;
+  z-index: 2;
+  right: clamp(.55rem, 2.5vw, 2rem);
+  bottom: max(.7rem, env(safe-area-inset-bottom));
+  left: clamp(.55rem, 2.5vw, 2rem);
+  pointer-events: none;
+}
+.race-immersive .race-driving {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  gap: clamp(.25rem, 1vw, .65rem);
+}
+.race-immersive [data-race-control="brake"] { grid-column: 4; }
+.race-immersive .race-actions button { pointer-events: auto; min-height: clamp(2.6rem, 7dvh, 4.15rem); }
+.race-immersive .race-driving button[aria-label] { min-width: clamp(2.45rem, 7vw, 4.2rem); }
+.race-immersive .race-index-button {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #d7b88a80;
+  background: #1b3029de;
+  color: #fff1ce;
+  white-space: nowrap;
+}
+.race-immersive .race-index-button:hover { background: #294238; }
+.race-immersive .race-help {
+  position: absolute;
+  z-index: 1;
+  bottom: max(3.65rem, calc(8dvh + .65rem));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1.1rem);
+  margin: 0;
+  transform: translateX(-50%);
+  border-radius: .3em;
+  padding: .32em .55em;
+  background: #152820df;
+  color: #fff1ce;
+  text-align: center;
+  font-size: clamp(.68rem, 1.6vh, .9rem);
+  pointer-events: none;
+}
+.race-immersive .race-panel { z-index: 3; border-radius: 0; }
+.race-immersive .race-card { width: min(100%, 28rem); color: #4c2920; }
+.race-immersive .race-card p { margin: 0; }
+.race-immersive .race-card a { color: #4c2920; }
+.race-immersive :is(button, a):focus-visible { outline-color: #ffde95; outline-offset: 3px; }
+.race-immersive .race-card :is(button, a):focus-visible { outline-color: #7e4025; }
+.race-portal-image { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+@media (max-width: 570px) {
+  .race-immersive .race-circuit-name { display: none; }
+}
 
 @media (pointer: coarse), (max-height: 415px) {
   .race-key-help { display: none; }

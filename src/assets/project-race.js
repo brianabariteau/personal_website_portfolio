@@ -1,3 +1,5 @@
+import { paintChase } from "./race-chase.js";
+
 const WIDTH = 640;
 const HEIGHT = 284;
 const MAX_SPEED = 168;
@@ -21,11 +23,10 @@ export function initializeProjectRace(race) {
 
   const map = document.createElement("canvas");
   const scale = Math.min(devicePixelRatio || 1, 2);
-  track.width = map.width = WIDTH * scale;
-  track.height = map.height = HEIGHT * scale;
+  map.width = WIDTH * scale;
+  map.height = HEIGHT * scale;
   const mapContext = map.getContext("2d");
   mapContext.scale(scale, scale);
-  context.scale(scale, scale);
 
   const circuit = createCircuit();
   const start = circuit.nearest(145, 215);
@@ -33,10 +34,15 @@ export function initializeProjectRace(race) {
     circuit.nearest(101, 128),
     circuit.nearest(613, 213),
     circuit.nearest(364, 237),
-  ].map(distance => ({ ...circuit.at(distance), discovered: false }));
+  ].map(distance => ({ ...circuit.at(distance), distance, discovered: false }));
   paintMap(mapContext, circuit, start);
 
   const panel = race.querySelector("[data-race-panel]");
+  const raceHome = race.parentElement;
+  const dialogue = document.querySelector(".race-immersive");
+  const windowFrame = race.querySelector(".race-window");
+  const enterButton = race.querySelector("[data-race-enter]");
+  const exitButton = race.querySelector("[data-race-exit]");
   const panelTitle = race.querySelector("#race-panel-title");
   const projectIndex = race.querySelector("[data-race-project-index]");
   const projects = [...race.querySelectorAll("[data-race-project]")];
@@ -50,6 +56,11 @@ export function initializeProjectRace(race) {
   const pointers = new Map();
 
   let active = false;
+  let immersive = false;
+  let portalAnimation;
+  let portalImage;
+  let viewWidth;
+  let viewHeight;
   let frame;
   let lastTime;
   let distance = start;
@@ -83,7 +94,7 @@ export function initializeProjectRace(race) {
 
   function drive() {
     syncControls();
-    if (active && panel.hidden && frame === undefined) frame = requestAnimationFrame(tick);
+    if (active && immersive && panel.hidden && frame === undefined) frame = requestAnimationFrame(tick);
   }
 
   function pose() {
@@ -124,16 +135,75 @@ export function initializeProjectRace(race) {
   }
 
   function render(car = pose()) {
-    context.drawImage(map, 0, 0, WIDTH, HEIGHT);
-    checkpoints.forEach((point, index) => paintCheckpoint(context, point, index));
-    paintCar(context, car, steering);
+    if (immersive) {
+      paintChase(context, { width: viewWidth, height: viewHeight, circuit, car, distance, lane, steering, checkpoints, map });
+    } else {
+      context.drawImage(map, 0, 0, WIDTH, HEIGHT);
+      checkpoints.forEach((point, index) => paintCheckpoint(context, point, index));
+      paintCar(context, car, steering);
+    }
     const label = Math.round(speed / MAX_SPEED * 276) + " km/h";
     if (speedReading.textContent !== label) speedReading.textContent = label;
   }
 
+  function sizeTrack() {
+    viewWidth = immersive ? dialogue.clientWidth : WIDTH;
+    viewHeight = immersive ? dialogue.clientHeight : HEIGHT;
+    track.width = Math.round(viewWidth * scale);
+    track.height = Math.round(viewHeight * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  function enterRace() {
+    if (!active || immersive || !panel.hidden) return;
+    const origin = windowFrame.getBoundingClientRect();
+    const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (animate) {
+      portalImage = new Image();
+      portalImage.className = "race-portal-image";
+      portalImage.alt = "";
+      portalImage.src = track.toDataURL();
+    }
+    dialogue.append(race);
+    dialogue.showModal();
+    immersive = true;
+    track.tabIndex = 0;
+    sizeTrack();
+    render();
+    track.focus({ preventScroll: true });
+
+    if (!animate) return;
+    windowFrame.append(portalImage);
+    portalImage.animate([{ opacity: 1 }, { opacity: 0, offset: .62 }, { opacity: 0 }], 580);
+    portalAnimation = race.animate([
+      { transform: `translate(${origin.left}px, ${origin.top}px) scale(${origin.width / viewWidth}, ${origin.height / viewHeight})`, filter: "brightness(1.2)" },
+      { transform: "translate(-.8%, -.8%) scale(1.016)", filter: "brightness(1.13)", offset: .87 },
+      { transform: "none", filter: "none" },
+    ], { duration: 580, easing: "cubic-bezier(.53,.02,.22,1)" });
+    portalAnimation.finished.then(() => {
+      portalImage?.remove();
+      portalAnimation = portalImage = undefined;
+    }, () => {});
+  }
+
+  function leaveRace(focus = true) {
+    if (!immersive) return;
+    portalAnimation?.cancel();
+    portalImage?.remove();
+    portalAnimation = portalImage = undefined;
+    closePanel(false);
+    immersive = false;
+    track.tabIndex = -1;
+    raceHome.append(race);
+    dialogue.close();
+    sizeTrack();
+    pause();
+    if (focus) enterButton.focus({ preventScroll: true });
+  }
+
   function setPanelOpen(open) {
     panel.hidden = !open;
-    track.inert = drivingArea.inert = indexButton.inert = open;
+    track.inert = drivingArea.inert = indexButton.inert = enterButton.inert = open;
   }
 
   function openPanel(index, opener) {
@@ -167,7 +237,7 @@ export function initializeProjectRace(race) {
       return;
     }
     const key = event.key.toLowerCase();
-    if (!keys.has(key) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!immersive || !keys.has(key) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     if (!event.repeat && panel.hidden) {
       heldKeys.add(key);
@@ -197,14 +267,16 @@ export function initializeProjectRace(race) {
     }
   }
 
-  track.addEventListener("click", (event) => {
-    if (!active || !panel.hidden) return;
-    track.focus({ preventScroll: true });
-    const bounds = track.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) * WIDTH / bounds.width;
-    const y = (event.clientY - bounds.top) * HEIGHT / bounds.height;
-    const marker = checkpoints.findIndex(point => Math.hypot(point.x - x, point.y - y) <= MARKER_RADIUS + 4);
-    if (marker !== -1) openPanel(marker, track);
+  enterButton.addEventListener("click", enterRace);
+  exitButton.addEventListener("click", () => leaveRace());
+  dialogue.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    leaveRace();
+  });
+  window.addEventListener("resize", () => {
+    if (!immersive) return;
+    sizeTrack();
+    render();
   });
   indexButton.addEventListener("click", () => openPanel(undefined, indexButton));
   closeButton.addEventListener("click", () => closePanel());
@@ -214,6 +286,7 @@ export function initializeProjectRace(race) {
   window.addEventListener("blur", () => { if (active) pause(); });
   document.addEventListener("visibilitychange", () => { if (active && document.hidden) pause(); });
 
+  sizeTrack();
   render();
   race.hidden = false;
   race.previousElementSibling.hidden = true;
@@ -222,7 +295,8 @@ export function initializeProjectRace(race) {
       if (value === active) return;
       active = value;
       if (!active) {
-        pause();
+        if (immersive) leaveRace(false);
+        else pause();
         closePanel(false);
       }
     },
@@ -272,6 +346,7 @@ function createCircuit() {
   }
 
   return {
+    length,
     samples,
     at(distance) {
       const point = pointAt(distance);
