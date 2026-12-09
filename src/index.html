@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#18110d">
+    <meta name="description" content="Briana’s personal portfolio, projects, and interests.">
+    <title>Briana</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/portfolio.css">
+    <script type="module" src="./assets/portfolio.js"></script>
+    <noscript>
+      <style>
+        body:has(.portfolio:target, .portfolio :target) .entrance { display: none; }
+        body:not(:has(.portfolio:target, .portfolio :target)) .portfolio { display: none; }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <section class="entrance" id="library" aria-label="Library entrance">
+      <img class="library-image" src="./assets/antique-library.webp" alt="" fetchpriority="high" width="1536" height="1024">
+      <div class="library-shade" aria-hidden="true"></div>
+      <div class="library-window-light" aria-hidden="true">
+        <span class="candle-flame" style="--flame-x: 40.5%; --flame-y: 45.9%; --phase: -.4s"></span>
+        <span class="candle-flame" style="--flame-x: 41.34%; --flame-y: 45.3%; --phase: -1.2s"></span>
+        <span class="candle-flame" style="--flame-x: 42%; --flame-y: 46.8%; --phase: -.8s"></span>
+        <span class="candle-flame" style="--flame-x: 42.25%; --flame-y: 46.3%; --phase: -1.6s"></span>
+      </div>
+      <img class="library-rug" src="./assets/library-ivory-rug.webp" alt="" width="1600" height="551">
+
+      <div class="library-dust" aria-hidden="true">
+        <span style="--x: 27%; --y: 37%; --duration: 12s; --delay: -3s"></span>
+        <span style="--x: 40%; --y: 51%; --duration: 15s; --delay: -8s"></span>
+        <span style="--x: 67%; --y: 43%; --duration: 13s; --delay: -6s"></span>
+        <span style="--x: 76%; --y: 62%; --duration: 11s; --delay: -1s"></span>
+        <span style="--x: 84%; --y: 35%; --duration: 16s; --delay: -12s"></span>
+      </div>
+      <div class="library-frame" aria-hidden="true"></div>
+
+      <div class="library-vines" aria-hidden="true">
+        <img class="vines-canopy" src="./assets/library-vines-canopy.webp" alt="" width="1920" height="640">
+        <img class="vines-cascade" src="./assets/library-vines-cascade.webp" alt="" width="625" height="1250">
+      </div>
+
+      <div class="library-furnishings" aria-hidden="true">
+        <div class="library-furnishing library-dresser">
+          <img src="./assets/library-walnut-dresser.webp" alt="" width="920" height="920">
+        </div>
+        <div class="library-furnishing library-floor-lamp">
+          <img src="./assets/library-floor-lamp.webp" alt="" width="720" height="1080">
+        </div>
+        <div class="library-furnishing library-table">
+          <img src="./assets/library-side-table.webp" alt="" width="841" height="920">
+          <span class="candle-flame" style="--flame-x: 64.6%; --flame-y: 2.5%; --phase: -.7s"></span>
+        </div>
+        <div class="library-furnishing library-chair">
+          <img src="./assets/library-armchair.webp" alt="" width="808" height="920">
+          <div class="chair-cat">
+            <img class="cat-tail" src="./assets/library-sleeping-cat.webp" alt="" width="720" height="360">
+            <img class="cat-body" src="./assets/library-sleeping-cat.webp" alt="" width="720" height="360">
+          </div>
+        </div>
+      </div>
+
+      <div class="lectern-scene">
+        <div class="lectern-assembly">
+          <img class="lectern" src="./assets/walnut-lectern.webp" alt="" width="1024" height="1536">
+          <a class="book" href="#portfolio" aria-label="Open the book on the reading stand">
+            <span class="book-aura" aria-hidden="true"></span>
+            <img class="book-photo" src="./assets/antique-book.webp" alt="" draggable="false">
+            <span class="book-pose" aria-hidden="true">
+              <span class="book-block"></span>
+              <span class="book-endpaper"></span>
+              <span class="book-cover">
+                <span class="book-cover-inner"></span>
+                <span class="book-cover-front"></span>
+              </span>
+              <span class="book-leaf"></span>
+              <span class="book-leaf"></span>
+              <span class="book-leaf"></span>
+              <span class="book-leaf"></span>
+            </span>
+          </a>
+          <img class="lectern lectern-ledge" src="./assets/walnut-lectern.webp" alt="" width="1024" height="1536">
+        </div>
+      </div>
+
+      <canvas class="sparks" aria-hidden="true"></canvas>
+      <div class="page-wash" aria-hidden="true"></div>
+    </section>
+
+    <main class="portfolio" id="portfolio" aria-labelledby="portfolio-title">
+      <div class="portfolio-ambience" aria-hidden="true"></div>
+      <article class="open-spread">
+        <div class="contents-page">
+          <div class="page-border">
+            <span class="page-ornament diamond" aria-hidden="true"></span>
+            <h2>Contents</h2>
+            <nav class="chapter-nav" aria-label="Portfolio contents">
+              <a href="#about">About</a>
+              <a href="#projects">Projects</a>
+              <a href="#interests">Off the Clock</a>
+            </nav>
+            <a class="return-link" href="#library" data-return-to-library>Return to the library</a>
+          </div>
+        </div>
+        <div class="reading-page">
+          <header class="page-intro">
+            <p class="page-kicker">Personal portfolio</p>
+            <h1 id="portfolio-title" tabindex="-1">Hi, I’m Briana.</h1>
+          </header>
+          <section class="chapter" aria-labelledby="about">
+            <h2 id="about" tabindex="-1">About</h2>
+            <p>I’m putting together a collection of my programming projects and the things I’m curious about outside of code.</p>
+          </section>
+          <section class="chapter" aria-labelledby="projects">
+            <h2 id="projects" tabindex="-1">Projects</h2>
+            <p>Project write-ups and links to the source code will go here.</p>
+          </section>
+          <section class="chapter" aria-labelledby="interests">
+            <h2 id="interests" tabindex="-1">Off the Clock</h2>
+            <dl class="interest-list">
+              <div><dt>Motorsport</dt><dd>Formula 1, Formula E, and WEC</dd></div>
+              <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting hockey cards</dd></div>
+              <div><dt>Reading</dt><dd>Mystery, classics, romance, fantasy, and horror</dd></div>
+            </dl>
+          </section>
+        </div>
+      </article>
+    </main>
+  </body>
+</html>
