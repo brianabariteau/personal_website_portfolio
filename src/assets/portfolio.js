@@ -1,16 +1,27 @@
 const entrance = document.querySelector(".entrance");
 const portfolio = document.querySelector(".portfolio");
-const portfolioTitle = document.querySelector("#portfolio-title");
+const bookPages = portfolio.querySelector(".book-pages");
+const contentsPage = bookPages.querySelector(".contents-page");
+const readingPage = bookPages.querySelector(".reading-page");
+const contentsTitle = contentsPage.querySelector("h1");
+const contentsLinks = [...contentsPage.querySelectorAll(".chapter-nav a")];
+const pageControls = portfolio.querySelector(".page-controls");
+const previous = pageControls.querySelector('[data-page-step="-1"]');
+const next = pageControls.querySelector('[data-page-step="1"]');
+const contentsButton = pageControls.querySelector("[data-page-contents]");
+const pageCount = pageControls.querySelector(".page-count");
 const wash = document.querySelector(".page-wash");
 const book = document.querySelector(".book");
 const canvas = document.querySelector(".sparks");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const singlePage = matchMedia("(max-width: 640px)");
 
-const chapters = new Map(
-  [...portfolio.querySelectorAll(".chapter h2")].map((heading) => ["#" + heading.id, heading]),
-);
-const firstChapter = chapters.values().next().value;
+const pages = [...readingPage.querySelectorAll("[data-book-page]")];
+const pageByHash = new Map(pages.map((page, index) => ["#" + page.dataset.bookPage, index]));
 
+let currentPage = 0;
+let drag;
+let turn;
 let stopSparks;
 let stopPageTurns;
 
@@ -28,6 +39,7 @@ function resetOpening() {
 
 function showLibrary(focus = false) {
   resetOpening();
+  cancelReadingTurn();
   entrance.hidden = false;
   portfolio.hidden = true;
   if (focus) {
@@ -36,24 +48,38 @@ function showLibrary(focus = false) {
   }
 }
 
-function showPortfolio(hash, { focus = false, animated = false } = {}) {
+function showPortfolio(index, { focus = false, animated = false } = {}) {
   resetOpening();
+  cancelReadingTurn();
   entrance.hidden = true;
   portfolio.hidden = false;
 
   if (animated) portfolio.dataset.arrival = "animated";
   else delete portfolio.dataset.arrival;
 
-  const chapter = chapters.get(hash);
-  for (const heading of chapters.values()) {
-    heading.parentElement.classList.toggle("is-current", heading === (chapter ?? firstChapter));
+  displayPage(index, focus);
+}
+
+function displayPage(index, focus) {
+  currentPage = index;
+  const activePage = pages[index];
+  const hash = "#" + activePage.dataset.bookPage;
+  portfolio.dataset.currentPage = activePage.dataset.bookPage;
+  for (const page of pages) page.hidden = page !== activePage;
+  for (const link of contentsLinks) {
+    if (link.hash === hash) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
-  if (focus) (chapter ?? portfolioTitle).focus({ preventScroll: true });
+  previous.disabled = contentsButton.disabled = index === 0;
+  next.disabled = index === pages.length - 1;
+  pageCount.textContent = `Page ${index + 1} of ${pages.length}`;
+  if (focus) (index === 0 ? contentsTitle : activePage.querySelector("h2")).focus({ preventScroll: true });
 }
 
 function followAddress(focus = false) {
-  if (location.hash === "#portfolio" || chapters.has(location.hash)) {
-    showPortfolio(location.hash, { focus });
+  const index = pageByHash.get(location.hash);
+  if (index !== undefined) {
+    showPortfolio(index, { focus });
   } else {
     showLibrary(focus);
   }
@@ -61,7 +87,7 @@ function followAddress(focus = false) {
 
 function enterPortfolio(animated = false) {
   updateAddress("#portfolio");
-  showPortfolio("#portfolio", { focus: true, animated });
+  showPortfolio(0, { focus: true, animated });
 }
 
 function shouldIntercept(event) {
@@ -95,11 +121,209 @@ portfolio.querySelector("[data-return-to-library]").addEventListener("click", (e
   showLibrary(true);
 });
 
+for (const link of contentsLinks) {
+  link.addEventListener("click", (event) => {
+    if (!shouldIntercept(event)) return;
+    event.preventDefault();
+    const index = pageByHash.get(link.hash);
+    if (index === currentPage) displayPage(index, true);
+    else turnTo(index);
+  });
+}
+previous.addEventListener("click", () => turnTo(currentPage - 1));
+next.addEventListener("click", () => turnTo(currentPage + 1));
+contentsButton.addEventListener("click", () => turnTo(0));
+pageControls.hidden = false;
+
+window.addEventListener("keydown", (event) => {
+  if (portfolio.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  if (!event.repeat) turnTo(currentPage + direction);
+});
+
+bookPages.addEventListener("pointerdown", (event) => {
+  if (turn || drag || !event.isPrimary || !shouldIntercept(event)) return;
+  if (event.target.closest("button, input, textarea, select, [contenteditable]")) return;
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: leafWidth(), progress: 0 };
+});
+
+bookPages.addEventListener("dragstart", (event) => event.preventDefault());
+window.addEventListener("pointermove", (event) => {
+  if (drag?.id !== event.pointerId) return;
+  const distance = drag.x - event.clientX;
+  if (drag.target === undefined) {
+    if (Math.abs(distance) < 10 || Math.abs(distance) < Math.abs(drag.y - event.clientY)) return;
+    const target = currentPage + Math.sign(distance);
+    if (!pages[target]) return;
+    drag.target = target;
+    bookPages.setPointerCapture(event.pointerId);
+    if (!motion.matches) beginTurn(target, "drag");
+  }
+  const travel = distance * Math.sign(drag.target - currentPage);
+  drag.progress = Math.max(0, Math.min(travel / (drag.width * .85), 1));
+  if (turn) paintTurn(drag.progress);
+});
+window.addEventListener("pointerup", (event) => endDrag(event, true));
+window.addEventListener("pointercancel", (event) => endDrag(event, false));
+bookPages.addEventListener("lostpointercapture", (event) => {
+  if (event.target === bookPages) endDrag(event, false);
+});
+window.addEventListener("blur", cancelReadingTurn);
+window.addEventListener("resize", cancelReadingTurn);
+
 motion.addEventListener("change", () => {
-  if (motion.matches && entrance.dataset.state === "opening") enterPortfolio();
+  if (!motion.matches) return;
+  if (entrance.dataset.state === "opening") enterPortfolio();
+  if (turn?.committing) finishTurn(turn.target);
+  else clearTurn();
 });
 window.addEventListener("hashchange", () => followAddress(true));
 followAddress();
+
+function leafWidth() {
+  return bookPages.clientWidth / (singlePage.matches ? 1 : 2);
+}
+
+function endDrag(event, released) {
+  if (drag?.id !== event.pointerId) return;
+  const { target, progress, width } = drag;
+  drag = undefined;
+  if (target === undefined) return;
+  const commit = released && progress * width * .85 >= Math.min(96, Math.max(40, width * .22));
+  if (turn) settleTurn(commit);
+  else if (commit) finishTurn(target);
+}
+
+function turnTo(target) {
+  if (!pages[target] || target === currentPage || turn || drag) return;
+  if (motion.matches) {
+    finishTurn(target);
+    return;
+  }
+  beginTurn(target);
+  settleTurn(true);
+}
+
+function previewPage(index, showContents = false) {
+  const showLeftPage = showContents || (singlePage.matches && index === 0);
+  const source = showLeftPage ? contentsPage : readingPage;
+  const panel = source.cloneNode(false);
+  const content = (showLeftPage ? source.firstElementChild : pages[index]).cloneNode(true);
+  content.hidden = false;
+  content.removeAttribute("data-book-page");
+  content.removeAttribute("aria-labelledby");
+  for (const element of content.querySelectorAll("[id]")) element.removeAttribute("id");
+  if (showLeftPage) {
+    for (const link of content.querySelectorAll(".chapter-nav a")) {
+      if (link.hash === "#" + pages[index].dataset.bookPage) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  panel.append(content);
+  return panel;
+}
+
+function beginTurn(target, phase = "settle") {
+  const forward = target > currentPage;
+  const width = leafWidth();
+  const front = previewPage(forward ? currentPage : target);
+  const back = singlePage.matches ? null : previewPage(forward ? target : currentPage, true);
+  const sheet = document.createElement("div");
+  const leaf = document.createElement("div");
+  const segmentCount = 20;
+  sheet.className = "turn-sheet";
+  sheet.setAttribute("aria-hidden", "true");
+  sheet.inert = true;
+  sheet.style.setProperty("--turn-width", `${width}px`);
+  leaf.className = "turn-leaf";
+  leaf.style.setProperty("--segment-count", segmentCount);
+
+  // Each face is clipped to its strip and offset so text bends with the paper.
+  const segments = Array.from({ length: segmentCount }, (_, index) => {
+    const strip = document.createElement("div");
+    strip.className = "turn-strip";
+    const frontFace = document.createElement("div");
+    frontFace.className = "turn-face";
+    frontFace.style.setProperty("--face-offset", `${-width * index / segmentCount}px`);
+    frontFace.append(front.cloneNode(true));
+
+    const backFace = document.createElement("div");
+    backFace.className = "turn-face turn-back";
+    backFace.style.setProperty("--face-offset", `${-width * (segmentCount - 1 - index) / segmentCount}px`);
+    if (back) backFace.append(back.cloneNode(true));
+    strip.append(frontFace, backFace);
+    return strip;
+  });
+  leaf.append(...segments);
+  sheet.append(leaf);
+
+  let underlay;
+  if (forward) {
+    underlay = previewPage(target);
+    underlay.classList.add("turn-underlay");
+    underlay.setAttribute("aria-hidden", "true");
+    underlay.inert = true;
+    bookPages.append(underlay);
+  }
+  bookPages.append(sheet);
+  bookPages.dataset.turning = phase;
+  turn = { target, forward, width, segments, sheet, underlay, progress: 0 };
+  paintTurn(0);
+}
+
+function paintTurn(progress) {
+  turn.progress = progress;
+  placePageSegments(turn.segments, turn.width, 1, turn.forward ? progress : 1 - progress, {
+    angleLimit: 180,
+    edgeLift: .028,
+  });
+}
+
+function settleTurn(commit) {
+  bookPages.dataset.turning = "settle";
+  const activeTurn = turn;
+  activeTurn.committing = commit;
+  const from = activeTurn.progress;
+  const to = commit ? 1 : 0;
+  const duration = Math.max(125, Math.abs(to - from) * 490);
+  const start = performance.now();
+
+  function tick(now) {
+    const fraction = Math.min(1, (now - start) / duration);
+    paintTurn(from + (to - from) * (1 - (1 - fraction) ** 2));
+    if (fraction < 1) activeTurn.frame = requestAnimationFrame(tick);
+    else if (commit) finishTurn(activeTurn.target);
+    else clearTurn();
+  }
+  activeTurn.frame = requestAnimationFrame(tick);
+}
+
+function finishTurn(index) {
+  updateAddress("#" + pages[index].dataset.bookPage);
+  displayPage(index, true);
+  clearTurn();
+}
+
+function cancelReadingTurn() {
+  const pointerId = drag?.id;
+  drag = undefined;
+  if (pointerId !== undefined && bookPages.hasPointerCapture(pointerId)) {
+    bookPages.releasePointerCapture(pointerId);
+  }
+  clearTurn();
+}
+
+function clearTurn() {
+  if (!turn) return;
+  cancelAnimationFrame(turn.frame);
+  turn.sheet.remove();
+  turn.underlay?.remove();
+  delete bookPages.dataset.turning;
+  turn = undefined;
+}
 
 function turnBookPages(clock) {
   const style = getComputedStyle(entrance);
@@ -152,12 +376,12 @@ function turnBookPages(clock) {
   };
 }
 
-function placePageSegments(segments, width, depth, progress) {
+function placePageSegments(segments, width, depth, progress, { angleLimit = 176, edgeLift = .14 } = {}) {
   const stripWidth = width / segments.length;
-  const turn = 176 * progress * progress * (3 - 2 * progress);
+  const angleAtSpine = angleLimit * progress * progress * (3 - 2 * progress);
   const lift = Math.sin(Math.PI * progress);
   const curl = 97 * lift;
-  const edgeRise = width * .14 * lift;
+  const edgeRise = width * edgeLift * lift;
   let x = 0;
   let y = 0;
   let z = depth;
@@ -165,7 +389,7 @@ function placePageSegments(segments, width, depth, progress) {
   // Each strip begins where its neighbor ends, so the sheet bends without gaps.
   for (const [index, segment] of segments.entries()) {
     const across = (index + .5) / segments.length;
-    const angle = Math.max(0, Math.min(176, turn + curl * (across - .38)));
+    const angle = Math.max(0, Math.min(angleLimit, angleAtSpine + curl * (across - .38)));
     const radians = angle * Math.PI / 180;
     const nextY = -edgeRise * ((index + 1) / segments.length) ** 2;
     const shear = Math.atan2(nextY - y, stripWidth) * 180 / Math.PI;

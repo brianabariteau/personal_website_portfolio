@@ -15,6 +15,14 @@
       <style>
         body:has(.portfolio:target, .portfolio :target) .entrance { display: none; }
         body:not(:has(.portfolio:target, .portfolio :target)) .portfolio { display: none; }
+        .portfolio { height: auto; min-height: 100dvh; }
+        .reading-page .paper-content { display: none; }
+        .reading-page .paper-content:has(:target),
+        .reading-page:not(:has(:target)) .page-intro { display: grid; }
+        @media (max-width: 640px) {
+          .book-pages { grid-template-rows: auto auto; }
+          .book-pages .contents-page, .book-pages .reading-page { grid-area: auto; }
+        }
       </style>
     </noscript>
   </head>
@@ -91,44 +99,71 @@
       <div class="page-wash" aria-hidden="true"></div>
     </section>
 
-    <main class="portfolio" id="portfolio" aria-labelledby="portfolio-title">
+    <main class="portfolio" id="portfolio" aria-label="Briana’s portfolio">
       <div class="portfolio-ambience" aria-hidden="true"></div>
-      <article class="open-spread">
-        <div class="contents-page">
-          <div class="page-border">
-            <span class="page-ornament diamond" aria-hidden="true"></span>
-            <h2>Contents</h2>
-            <nav class="chapter-nav" aria-label="Portfolio contents">
-              <a href="#about">About</a>
-              <a href="#projects">Projects</a>
-              <a href="#interests">Off the Clock</a>
-            </nav>
-            <a class="return-link" href="#library" data-return-to-library>Return to the library</a>
+      <div class="open-spread">
+        <div class="book-pages">
+          <div class="paper-page contents-page">
+            <div class="paper-content contents-content">
+              <div class="page-border">
+                <span class="page-ornament diamond" aria-hidden="true"></span>
+                <h1 id="contents-title" tabindex="-1">Contents</h1>
+                <nav class="chapter-nav" aria-label="Portfolio contents">
+                  <a href="#about">About</a>
+                  <a href="#projects">Projects</a>
+                  <a href="#experience">Experience</a>
+                  <a href="#skills">Skills</a>
+                  <a href="#education">Education</a>
+                  <a href="#interests">Off the Clock</a>
+                </nav>
+                <p class="contents-gesture">Swipe or drag to turn a page.</p>
+                <a class="return-link" href="#library" data-return-to-library>Return to the painting</a>
+              </div>
+            </div>
+          </div>
+          <div class="paper-page reading-page">
+            <header class="paper-content page-intro" data-book-page="portfolio">
+              <p class="page-kicker">Personal portfolio</p>
+              <h2>Hi, I’m Briana.</h2>
+              <p>Drag left or right to turn the page.</p>
+            </header>
+            <section class="paper-content chapter" data-book-page="about" aria-labelledby="about">
+              <h2 id="about" tabindex="-1">About</h2>
+              <p>I’m putting together a collection of my programming projects and the things I’m curious about outside of code.</p>
+            </section>
+            <section class="paper-content chapter" data-book-page="projects" aria-labelledby="projects">
+              <h2 id="projects" tabindex="-1">Projects</h2>
+              <p>Project write-ups, links to public GitHub repositories, and short video pitches will go here.</p>
+            </section>
+            <section class="paper-content chapter" data-book-page="experience" aria-labelledby="experience">
+              <h2 id="experience" tabindex="-1">Experience</h2>
+              <p>This page is for work experience, volunteering, community involvement, and hackathon highlights.</p>
+            </section>
+            <section class="paper-content chapter" data-book-page="skills" aria-labelledby="skills">
+              <h2 id="skills" tabindex="-1">Skills</h2>
+              <p>This page is for the languages, tools, and techniques behind my work.</p>
+            </section>
+            <section class="paper-content chapter" data-book-page="education" aria-labelledby="education">
+              <h2 id="education" tabindex="-1">Education</h2>
+              <p>This page is for my program, relevant coursework, and academic highlights.</p>
+            </section>
+            <section class="paper-content chapter" data-book-page="interests" aria-labelledby="interests">
+              <h2 id="interests" tabindex="-1">Off the Clock</h2>
+              <dl class="interest-list">
+                <div><dt>Motorsport</dt><dd>Formula 1, Formula E, and WEC</dd></div>
+                <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting hockey cards</dd></div>
+                <div><dt>Reading</dt><dd>Mystery, classics, romance, fantasy, and horror</dd></div>
+              </dl>
+            </section>
           </div>
         </div>
-        <div class="reading-page">
-          <header class="page-intro">
-            <p class="page-kicker">Personal portfolio</p>
-            <h1 id="portfolio-title" tabindex="-1">Hi, I’m Briana.</h1>
-          </header>
-          <section class="chapter" aria-labelledby="about">
-            <h2 id="about" tabindex="-1">About</h2>
-            <p>I’m putting together a collection of my programming projects and the things I’m curious about outside of code.</p>
-          </section>
-          <section class="chapter" aria-labelledby="projects">
-            <h2 id="projects" tabindex="-1">Projects</h2>
-            <p>Project write-ups and links to the source code will go here.</p>
-          </section>
-          <section class="chapter" aria-labelledby="interests">
-            <h2 id="interests" tabindex="-1">Off the Clock</h2>
-            <dl class="interest-list">
-              <div><dt>Motorsport</dt><dd>Formula 1, Formula E, and WEC</dd></div>
-              <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting hockey cards</dd></div>
-              <div><dt>Reading</dt><dd>Mystery, classics, romance, fantasy, and horror</dd></div>
-            </dl>
-          </section>
-        </div>
-      </article>
+        <nav class="page-controls" aria-label="Turn book pages" hidden>
+          <button type="button" data-page-step="-1"><span aria-hidden="true">←</span> Previous</button>
+          <button type="button" data-page-contents>Contents</button>
+          <span class="page-count" aria-hidden="true"></span>
+          <button type="button" data-page-step="1">Next <span aria-hidden="true">→</span></button>
+        </nav>
+      </div>
     </main>
   </body>
 </html>
