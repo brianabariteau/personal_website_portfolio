@@ -787,7 +787,7 @@ h1:focus, h2:focus { outline: none; }
   font-size: clamp(.65rem, 1.6vw, .77rem);
   font-weight: 600;
 }
-.race-circuit-name, .race-bar .race-exit { display: none; }
+.race-circuit-name, .race-bar .race-exit, .race-bar [data-sound-toggle] { display: none; }
 .race-speed { font-variant-numeric: tabular-nums; }
 .race-track {
   display: block;
@@ -964,12 +964,19 @@ h1:focus, h2:focus { outline: none; }
   pointer-events: none;
 }
 .race-immersive .race-circuit-name { display: inline; }
+.race-immersive .race-bar [data-sound-toggle] {
+  display: block;
+  margin-left: auto;
+  white-space: nowrap;
+  pointer-events: auto;
+}
 .race-immersive .race-bar .race-exit {
   display: block;
   margin-left: auto;
   white-space: nowrap;
   pointer-events: auto;
 }
+.race-immersive .race-bar [data-sound-toggle]:not([hidden]) + .race-exit { margin-left: 0; }
 .race-immersive .race-actions {
   position: absolute;
   z-index: 2;
@@ -1077,7 +1084,7 @@ h1:focus, h2:focus { outline: none; }
 
 .page-controls {
   display: grid;
-  grid-template-columns: 1fr auto auto 1fr;
+  grid-template-columns: 1fr auto auto auto 1fr;
   align-items: center;
   gap: clamp(.25rem, 2vw, 1rem);
   padding: .2rem clamp(.2rem, 1.7vw, 1rem) 0;
@@ -1097,6 +1104,8 @@ h1:focus, h2:focus { outline: none; }
 .page-controls button:disabled { opacity: .48; cursor: default; }
 .page-controls button:first-child { justify-self: start; }
 .page-controls button:last-child { justify-self: end; }
+.page-controls:has([data-sound-toggle][hidden]) { grid-template-columns: 1fr auto auto 1fr; }
+.page-controls [data-sound-toggle] { white-space: nowrap; }
 .page-count { white-space: nowrap; }
 
 .turn-underlay, .turn-sheet { position: absolute; inset: 0 0 0 50%; pointer-events: none; }

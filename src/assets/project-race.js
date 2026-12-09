@@ -17,7 +17,7 @@ const keys = new Map([
   ["arrowright", "right"], ["d", "right"],
 ]);
 
-export function initializeProjectRace(race) {
+export function initializeProjectRace(race, sound) {
   const track = race.querySelector("[data-race-track]");
   const context = track.getContext("2d");
   if (!context) return;
@@ -97,6 +97,7 @@ export function initializeProjectRace(race) {
     heldKeys.clear();
     // A held button keeps pointer capture until release so the card cannot receive the tap.
     pointers.clear();
+    sound.pauseRace();
     syncControls();
     render();
   }
@@ -132,6 +133,7 @@ export function initializeProjectRace(race) {
     }
 
     const car = pose();
+    updateDrivingSound(accelerate, brake, car);
     const crossing = checkpoints.findIndex(point => Math.hypot(car.x - point.x, car.y - point.y) <= MARKER_RADIUS);
     if (crossing !== blockedCheckpoint) {
       blockedCheckpoint = crossing;
@@ -143,6 +145,19 @@ export function initializeProjectRace(race) {
     render(car);
     if (accelerate || speed > 0) frame = requestAnimationFrame(tick);
     else lastTime = undefined;
+  }
+
+  function updateDrivingSound(throttle = false, braking = false, car = pose()) {
+    if (!active || !immersive || !started || returning || !panel.hidden || document.hidden) return;
+    const speedFraction = speed / MAX_SPEED;
+    const crowd = grandstandSound(car, scenery.grandstands);
+    sound.updateRace({
+      speed: speedFraction,
+      throttle: throttle && !braking,
+      braking,
+      cheer: crowd.level * (.60 + .40 * speedFraction),
+      pan: crowd.pan,
+    });
   }
 
   function render(car = pose()) {
@@ -168,11 +183,15 @@ export function initializeProjectRace(race) {
   }
 
   function startCountdown() {
-    if (started) return;
+    if (started) {
+      updateDrivingSound();
+      return;
+    }
     let lit = 0;
 
     function advance() {
       if (lit < lamps.length) {
+        sound.startLight(lit);
         lamps[lit++].setAttribute("data-lit", "");
         signalTimer = setTimeout(advance, lit === lamps.length ? 760 : 700);
         return;
@@ -180,6 +199,8 @@ export function initializeProjectRace(race) {
       for (const lamp of lamps) lamp.removeAttribute("data-lit");
       startMessage.textContent = "Lights out";
       started = true;
+      sound.lightsOut();
+      updateDrivingSound(driving("throttle"), driving("brake"));
       drive();
       signalTimer = setTimeout(() => { startSignal.hidden = true; }, 900);
     }
@@ -231,6 +252,7 @@ export function initializeProjectRace(race) {
 
   function enterRace() {
     if (!active || immersive || !panel.hidden) return;
+    sound.prepareRace();
     const origin = windowFrame.getBoundingClientRect();
     const snapshot = snapshotOverhead();
     windowPlaceholder = race.cloneNode(true);
@@ -323,6 +345,7 @@ export function initializeProjectRace(race) {
       checkpoints[index].discovered = true;
       progress.textContent = checkpoints.filter(point => point.discovered).length + " / " + checkpoints.length + " stops explored";
       panelTitle.textContent = projects[index].dataset.title;
+      sound.projectOpened();
       render();
     }
     setPanelOpen(true);
@@ -332,7 +355,10 @@ export function initializeProjectRace(race) {
   function closePanel(focus = true) {
     if (panel.hidden) return;
     setPanelOpen(false);
-    if (focus) returnFocus.focus({ preventScroll: true });
+    if (focus) {
+      returnFocus.focus({ preventScroll: true });
+      updateDrivingSound();
+    }
   }
 
   race.addEventListener("keydown", (event) => {
@@ -393,7 +419,12 @@ export function initializeProjectRace(race) {
     button.addEventListener("click", () => openPanel(Number(button.dataset.raceStop), indexButton));
   }
   window.addEventListener("blur", () => { if (active) pause(); });
-  document.addEventListener("visibilitychange", () => { if (active && document.hidden) pause(); });
+  window.addEventListener("focus", () => updateDrivingSound());
+  document.addEventListener("visibilitychange", () => {
+    if (!active) return;
+    if (document.hidden) pause();
+    else updateDrivingSound();
+  });
 
   sizeTrack();
   render();
@@ -417,6 +448,24 @@ export function initializeProjectRace(race) {
       content.querySelector("[data-race-panel]").hidden = true;
     },
   };
+}
+
+function grandstandSound(car, stands) {
+  let level = 0;
+  let pan = 0;
+  for (const { a, b, span } of stands) {
+    const widthX = b.x - a.x;
+    const widthY = b.y - a.y;
+    const along = Math.max(0, Math.min(1, ((car.x - a.x) * widthX + (car.y - a.y) * widthY) / span ** 2));
+    const dx = a.x + widthX * along - car.x;
+    const dy = a.y + widthY * along - car.y;
+    const proximity = Math.max(0, Math.min(1, (107 - Math.hypot(dx, dy)) / 74));
+    const strength = proximity ** 1.55;
+    if (strength <= level) continue;
+    level = strength;
+    pan = Math.max(-.75, Math.min(.75, (-Math.sin(car.angle) * dx + Math.cos(car.angle) * dy) / 82));
+  }
+  return { level, pan };
 }
 
 function onMap(point) {

@@ -1,4 +1,5 @@
 import { initializeProjectRace } from "./project-race.js";
+import { initializeSiteAudio } from "./site-audio.js";
 
 const entrance = document.querySelector(".entrance");
 const portfolio = document.querySelector(".portfolio");
@@ -17,7 +18,8 @@ const book = document.querySelector(".book");
 const canvas = document.querySelector(".sparks");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const singlePage = matchMedia("(max-width: 640px)");
-const projectRace = initializeProjectRace(portfolio.querySelector("[data-project-race]"));
+const siteAudio = initializeSiteAudio();
+const projectRace = initializeProjectRace(portfolio.querySelector("[data-project-race]"), siteAudio);
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
 const pageByHash = new Map(pages.map((page, index) => ["#" + page.dataset.bookPage, index]));
@@ -91,6 +93,7 @@ function followAddress(focus = false) {
 }
 
 function enterPortfolio(animated = false) {
+  if (!animated) siteAudio.pageFlip();
   updateAddress("#portfolio");
   showPortfolio(0, { focus: true, animated });
 }
@@ -283,6 +286,10 @@ function beginTurn(target, phase = "settle") {
 
 function paintTurn(progress) {
   turn.progress = progress;
+  if (progress >= .13 && !turn.sounded) {
+    turn.sounded = true;
+    siteAudio.pageFlip();
+  }
   placePageSegments(turn.segments, turn.width, 1, turn.forward ? progress : 1 - progress, {
     angleLimit: 180,
     edgeLift: .028,
@@ -309,6 +316,7 @@ function settleTurn(commit) {
 }
 
 function finishTurn(index) {
+  if (!turn?.sounded) siteAudio.pageFlip();
   updateAddress("#" + pages[index].dataset.bookPage);
   displayPage(index, true);
   clearTurn();
@@ -349,6 +357,7 @@ function turnBookPages(clock) {
     leaf.replaceChildren(...segments);
     return {
       leaf,
+      index,
       segments,
       start: firstTurn + index * stagger,
       depth: 2 + index * .55,
@@ -366,7 +375,10 @@ function turnBookPages(clock) {
       if (progress < 0) continue;
       if (page.progress === progress && page.width === width) continue;
       placePageSegments(page.segments, width, page.depth, progress);
-      if (page.progress < 0) page.leaf.style.visibility = "visible";
+      if (page.progress < 0) {
+        page.leaf.style.visibility = "visible";
+        siteAudio.pageFlip(page.index);
+      }
       page.width = width;
       page.progress = progress;
     }
