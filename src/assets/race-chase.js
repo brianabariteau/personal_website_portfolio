@@ -1,126 +1,125 @@
-export function paintChase(ctx, { width, height, circuit, car, distance, lane, steering, checkpoints, map }) {
-  const heading = circuit.at(distance);
+export function paintChase(ctx, { width, height, circuit, scenery, car, distance, lane, steering, checkpoints, map, mapScale }) {
+  const heading = circuit.at(distance + 3, 16);
   const forwardX = Math.cos(heading.angle);
   const forwardY = Math.sin(heading.angle);
-  const cameraX = heading.x - forwardX * 30 - forwardY * lane * .36;
-  const cameraY = heading.y - forwardY * 30 + forwardX * lane * .36;
-  const horizon = height * .32;
+  const center = circuit.at(distance);
+  const cameraX = center.x - forwardX * 30 - forwardY * lane * .36;
+  const cameraY = center.y - forwardY * 30 + forwardX * lane * .36;
+  const horizon = height * .34;
   const focal = Math.min(width * .98, Math.max(width * .43, height * .63));
+  const cameraHeight = 16;
+  const near = 1.9;
 
-  function cameraPoint(x, y) {
+  function view({ x, y, elevation = 0 }) {
     const dx = x - cameraX;
     const dy = y - cameraY;
-    return { x: -dx * forwardY + dy * forwardX, z: dx * forwardX + dy * forwardY };
+    return { x: -dx * forwardY + dy * forwardX, z: dx * forwardX + dy * forwardY, elevation };
   }
 
-  function project(point, elevation = 0) {
+  function pixel(point) {
     const scale = focal / point.z;
-    return { x: width / 2 + point.x * scale, y: horizon + (15 - elevation) * scale, scale };
+    return { x: width / 2 + point.x * scale, y: horizon + (cameraHeight - point.elevation) * scale, scale };
   }
 
-  function roadQuad(first, second, left, right, color) {
-    function edge(point, offset) {
-      return cameraPoint(point.x - Math.sin(point.angle) * offset, point.y + Math.cos(point.angle) * offset);
+  function project(point) {
+    const local = view(point);
+    if (local.z < near) return null;
+    return pixel(local);
+  }
+
+  function clip(previous, current, depth) {
+    const blend = (depth - previous.z) / (current.z - previous.z);
+    return { x: previous.x + (current.x - previous.x) * blend, z: depth,
+      elevation: previous.elevation + (current.elevation - previous.elevation) * blend };
+  }
+
+  function trace(points, depth = near) {
+    const local = points.map(view);
+    let began = false;
+    for (const [index, current] of local.entries()) {
+      const previous = local[(index + local.length - 1) % local.length];
+      if ((current.z >= depth) !== (previous.z >= depth)) add(clip(previous, current, depth));
+      if (current.z >= depth) add(current);
     }
-    const corners = [edge(first, left), edge(first, right), edge(second, right), edge(second, left)];
-    const visible = [];
-    const near = 1.8;
-    for (const [index, current] of corners.entries()) {
-      const previous = corners[(index + 3) % 4];
-      if ((current.z >= near) !== (previous.z >= near)) {
-        const blend = (near - previous.z) / (current.z - previous.z);
-        visible.push({ x: previous.x + (current.x - previous.x) * blend, z: near });
-      }
-      if (current.z >= near) visible.push(current);
-    }
-    if (visible.length < 3) return;
-    shape(ctx, color, visible.map(point => {
-      const pixel = project(point);
-      return [pixel.x, pixel.y];
-    }));
-    ctx.strokeStyle = color;
-    ctx.lineWidth = .7;
-    ctx.stroke();
-  }
+    if (began) ctx.closePath();
 
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon + 65);
-  sky.addColorStop(0, "#303e50");
-  sky.addColorStop(.65, "#a88a77");
-  sky.addColorStop(1, "#f2c489");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, horizon + 2);
-  const grass = ctx.createLinearGradient(0, horizon, 0, height);
-  grass.addColorStop(0, "#50604a");
-  grass.addColorStop(1, "#253a30");
-  ctx.fillStyle = grass;
-  ctx.fillRect(0, horizon, width, height - horizon);
-
-  for (let layer = 0; layer < 2; layer++) {
-    const hills = [];
-    for (let index = 0; index <= 20; index++) {
-      const drift = heading.angle * 1.5 + layer * 4;
-      const slope = Math.sin(index * .63 + drift) * .65 + Math.sin(index * 1.63 + drift) * .35;
-      hills.push([width * index / 20, horizon - (height * (.035 + .026 * slope)) + layer * height * .02]);
-    }
-    shape(ctx, layer ? "#495748" : "#666c61", [...hills, [width, horizon + 1], [0, horizon + 1]]);
-  }
-
-  const strips = [];
-  const spacing = 5;
-  const first = Math.floor((distance - 46) / spacing);
-  let previous = circuit.at(first * spacing);
-  for (let index = first + 1; index * spacing <= distance + 305; index++) {
-    const next = circuit.at(index * spacing);
-    const depth = (cameraPoint(previous.x, previous.y).z + cameraPoint(next.x, next.y).z) / 2;
-    strips.push({ first: previous, next, index, depth });
-    previous = next;
-  }
-  strips.sort((a, b) => b.depth - a.depth);
-  for (const strip of strips) {
-    const { first, next, index } = strip;
-    const curb = index % 4 < 2 ? "#ba5a45" : "#e9cfa2";
-    roadQuad(first, next, -20, 20, index % 4 < 2 ? "#4b6048" : "#405640");
-    roadQuad(first, next, -17.4, 17.4, curb);
-    roadQuad(first, next, -14.7, 14.7, index % 6 < 3 ? "#3e4443" : "#414745");
-    roadQuad(first, next, -14.5, -14.15, "#c7b695");
-    roadQuad(first, next, 14.15, 14.5, "#c7b695");
-  }
-
-  const scenery = [];
-  for (let index = Math.ceil((distance - 20) / 18); index * 18 < distance + 260; index++) {
-    const point = circuit.at(index * 18);
-    for (const side of [-1, 1]) {
-      const lateral = side * (26 + Math.abs(Math.sin(index * 2.1 + side) * 29));
-      const location = cameraPoint(point.x - Math.sin(point.angle) * lateral, point.y + Math.cos(point.angle) * lateral);
-      if (location.z > 9) scenery.push({ ...location, size: 6 + Math.abs(Math.sin(index * 1.4)) * 11 });
+    function add(point) {
+      const projected = pixel(point);
+      if (began) ctx.lineTo(projected.x, projected.y);
+      else ctx.moveTo(projected.x, projected.y);
+      began = true;
     }
   }
-  scenery.sort((a, b) => b.z - a.z);
-  for (const tree of scenery) {
-    const point = project(tree);
-    const size = tree.size * point.scale;
-    if (point.x + size < 0 || point.x - size > width) continue;
-    ctx.fillStyle = "#463c30";
-    ctx.fillRect(point.x - size * .065, point.y - size * .6, size * .13, size * .6);
-    shape(ctx, "#2b473c", [
-      [point.x - size * .42, point.y - size * .27], [point.x - size * .23, point.y - size * .63],
-      [point.x - size * .29, point.y - size * .58], [point.x, point.y - size * 1.06],
-      [point.x + size * .29, point.y - size * .58], [point.x + size * .23, point.y - size * .63],
-      [point.x + size * .42, point.y - size * .27],
-    ]);
-    shape(ctx, "#355445", [
-      [point.x - size * .42, point.y - size * .27], [point.x, point.y - size * 1.06],
-      [point.x - size * .1, point.y - size * .3],
-    ]);
+
+  // On the ground, the near-plane seam can be clipped just below the screen.
+  const groundNear = Math.max(near, focal * cameraHeight / (height - horizon + 12));
+
+  function face(points, color, depth = near) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    trace(points, depth);
+    ctx.fill();
   }
+
+  paintIsland(ctx, width, height, horizon, heading.angle);
+  const basin = ctx.createLinearGradient(0, horizon, 0, height);
+  basin.addColorStop(0, "#91b0ac");
+  basin.addColorStop(1, "#376c79");
+  face(scenery.basin, basin, groundNear);
+  for (const point of scenery.buoys) {
+    const buoy = project({ ...point, elevation: .15 });
+    if (!buoy || buoy.scale < .22 || buoy.x < 0 || buoy.x > width) continue;
+    ctx.fillStyle = "#f2ca82";
+    ctx.fillRect(buoy.x - buoy.scale, buoy.y, buoy.scale * 2, Math.max(1, buoy.scale * .24));
+  }
+
+  // Project each closed road band as one silhouette. A flat surface needs no tile ordering.
+  for (const { contours, color } of scenery.lanes) {
+    ctx.beginPath();
+    for (const contour of contours) trace(contour, groundNear);
+    ctx.fillStyle = color;
+    ctx.fill("evenodd");
+  }
+  for (const { points, color } of scenery.kerbs) {
+    if (view(points[0]).z < -22) continue;
+    face(points, color, groundNear);
+  }
+  ctx.strokeStyle = "#e3ddcabc";
+  ctx.lineWidth = .9;
+  ctx.beginPath();
+  for (const edge of scenery.edges) {
+    const local = edge.map(view);
+    for (let index = 0; index < local.length; index++) {
+      const current = local[index];
+      const next = local[(index + 1) % local.length];
+      if (current.z < groundNear && next.z < groundNear) continue;
+      const first = pixel(current.z < groundNear ? clip(current, next, groundNear) : current);
+      const last = pixel(next.z < groundNear ? clip(current, next, groundNear) : next);
+      ctx.moveTo(first.x, first.y);
+      ctx.lineTo(last.x, last.y);
+    }
+  }
+  ctx.stroke();
+
+  const structures = [
+    ...scenery.grandstands.map(stand => ({ ...stand, draw: paintGrandstand })),
+    { ...scenery.pit, draw: paintPit },
+    { ...scenery.wall, draw: paintWall },
+  ];
+  const visibleProps = [
+    ...scenery.trees.map(tree => ({ ...tree, draw: paintTree })),
+    ...structures,
+  ].map(prop => ({ prop, z: view(prop).z }))
+    .filter(({ prop, z }) => z > (prop.size ? 8 : -45) && z < 370)
+    .sort((a, b) => b.z - a.z);
+  for (const { prop } of visibleProps) prop.draw(ctx, prop, project, face, width, height);
 
   for (const [index, marker] of checkpoints.entries()) {
     const ahead = (marker.distance - distance % circuit.length + circuit.length) % circuit.length;
-    if (ahead > 190 && ahead < circuit.length - 17) continue;
-    const location = cameraPoint(marker.x, marker.y);
-    if (location.z < 6) continue;
-    const foot = project(location);
-    const pin = project(location, 7);
+    if (ahead > 220 && ahead < circuit.length - 17) continue;
+    const foot = project(marker);
+    const pin = project({ ...marker, elevation: 7 });
+    if (!pin || pin.scale > 100) continue;
     const radius = Math.min(52, 3.7 * pin.scale);
     ctx.save();
     ctx.strokeStyle = "#ffdf90ad";
@@ -146,9 +145,163 @@ export function paintChase(ctx, { width, height, circuit, car, distance, lane, s
     ctx.restore();
   }
 
-  const nearCar = project(cameraPoint(car.x, car.y));
+  const nearCar = project(car);
   paintRearCar(ctx, nearCar.x, nearCar.y, Math.min(width * .31, height * .23), steering);
-  paintMiniMap(ctx, width, map, checkpoints, car);
+  paintMiniMap(ctx, width, map, checkpoints, car, mapScale);
+}
+
+function paintIsland(ctx, width, height, horizon, heading) {
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon + 60);
+  sky.addColorStop(0, "#4d7892");
+  sky.addColorStop(.74, "#bcd4d5");
+  sky.addColorStop(1, "#eee0bd");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, horizon + 1);
+
+  const river = ctx.createLinearGradient(0, horizon - height * .052, 0, horizon + height * .04);
+  river.addColorStop(0, "#9badac");
+  river.addColorStop(1, "#769792");
+  ctx.fillStyle = river;
+  ctx.fillRect(0, horizon - height * .051, width, height * .09);
+
+  const skyline = [-1, .07, .03, .064, .02, .08, .043, .02, -.01, .032, .062, .075, .024, .04, .027];
+  const skylineWidth = width / skyline.length;
+  ctx.fillStyle = "#82978e";
+  for (const [index, heightScale] of skyline.entries()) {
+    if (heightScale <= 0) continue;
+    const x = (((index * skylineWidth + width * Math.sin(heading) * .18) % width) + width) % width;
+    ctx.fillRect(x, horizon - height * (.05 + heightScale * .49), skylineWidth * .72, height * heightScale * .5);
+  }
+
+  const grass = ctx.createLinearGradient(0, horizon, 0, height);
+  grass.addColorStop(0, "#7b9268");
+  grass.addColorStop(1, "#4c674a");
+  ctx.fillStyle = grass;
+  ctx.fillRect(0, horizon, width, height - horizon);
+}
+
+function standPoint(a, b, side, along, back, elevation = 0) {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const dx = (b.x - a.x) / length;
+  const dy = (b.y - a.y) / length;
+  return { x: a.x + dx * along - dy * side * back, y: a.y + dy * along + dx * side * back, elevation };
+}
+
+function paintGrandstand(ctx, stand, project, face, width, height) {
+  const { a, b, side, span, rows, name } = stand;
+  const point = (along, back, elevation) => standPoint(a, b, side, along, back, elevation);
+  const fronts = ["#b7bbc0", "#d1d3cb"];
+  const spectators = ["#bb4841", "#f0e4c3", "#467b9b", "#aa5537", "#464d51", "#daaf64", "#f2f0dd"];
+  const tread = 2.75;
+  const rise = 1.1;
+  const base = 2.6;
+  const rearHeight = base + rows * rise;
+
+  for (const end of [0, span]) {
+    face([point(end, 0, 0), point(end, 0, base), point(end, rows * tread, rearHeight), point(end, rows * tread, 0)], "#848d8a");
+  }
+  face([point(0, 0, 0), point(span, 0, 0), point(span, 0, base), point(0, 0, base)], "#aeb4ab");
+  face([point(0, .08, 1.85), point(span, .08, 1.85), point(span, .08, 2.45), point(0, .08, 2.45)], "#a44639");
+
+  for (let row = rows - 1; row >= 0; row--) {
+    const back = row * tread;
+    const level = base + row * rise;
+    face([point(0, back, level), point(span, back, level), point(span, back + tread, level),
+      point(0, back + tread, level)], fronts[row % 2]);
+    face([point(0, back + tread, level), point(span, back + tread, level), point(span, back + tread, level + rise),
+      point(0, back + tread, level + rise)], "#909b99");
+    for (let seat = 0, along = 2; along < span - 2; seat++, along += 1.95) {
+      if (seat % 13 === 0 || (seat * 7 + row * 31 + Number(name)) % 17 === 0) continue;
+      const fan = project(point(along, back + 1.15, level + .68));
+      if (!fan || fan.scale < .32 || fan.x < -4 || fan.x > width + 4 || fan.y < 0 || fan.y > height) continue;
+      const size = Math.min(fan.scale, 12);
+      ctx.fillStyle = spectators[(seat * 11 + row * 3 + Number(name)) % spectators.length];
+      ctx.fillRect(fan.x - size * .43, fan.y - size * .38, size * .86, size * .78);
+      ctx.fillStyle = (seat + row) % 3 ? "#e1b692" : "#87644f";
+      ctx.fillRect(fan.x - size * .24, fan.y - size * .8, size * .48, size * .45);
+    }
+  }
+  for (let along = 0; along <= span; along += 8) {
+    face([point(along, 0, 0), point(along + .25, 0, 0), point(along + .25, 0, 4.2), point(along, 0, 4.2)], "#778481");
+  }
+  const rail = project(point(1.5, 0, 3.9));
+  const endRail = project(point(span - 1.5, 0, 3.9));
+  if (rail && endRail) {
+    ctx.strokeStyle = "#d7dbce";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rail.x, rail.y);
+    ctx.lineTo(endRail.x, endRail.y);
+    ctx.stroke();
+  }
+  sign(ctx, project(point(span * .34, -.08, 1.25)), project(point(span * .66, -.08, 1.25)), name, "#394b46", 1.8);
+}
+
+function paintPit(ctx, pit, project, face) {
+  const { a, b, depth, height } = pit;
+  const span = Math.hypot(b.x - a.x, b.y - a.y);
+  const point = (along, back, elevation) => standPoint(a, b, -1, along, back, elevation);
+  const panel = (left, right, bottom, top, back) => [point(left, back, bottom), point(right, back, bottom),
+    point(right, back, top), point(left, back, top)];
+  face(panel(0, span, 0, height, depth), "#b7bdb6");
+  for (const end of [0, span]) {
+    face([point(end, 0, 0), point(end, depth, 0), point(end, depth, height), point(end, 0, height)], "#a0a8a1");
+  }
+  face(panel(0, span, 0, height, 0), "#e2dfcf");
+  for (let along = 2; along < span - 5; along += 9) {
+    face(panel(along, along + 6.3, .45, 4.1, -.06), "#5a6868");
+    face(panel(along, along + 6.3, 6.1, 9.1, -.06), "#7c9495");
+  }
+  face(panel(0, span, height - 2.2, height - .3, -.07), "#9c3f35");
+  face([point(-1, -1, height), point(span + 1, -1, height), point(span + 1, depth + 1, height),
+    point(-1, depth + 1, height)], "#eee7d4");
+  sign(ctx, project(point(span * .27, -.13, height - 1.35)), project(point(span * .73, -.13, height - 1.35)),
+    "MONTRÉAL", "#fff0d5", 1.5);
+}
+
+function paintWall(ctx, wall, project, face) {
+  const { a, b } = wall;
+  const left = { ...a, elevation: 3.75 };
+  const right = { ...b, elevation: 3.75 };
+  face([a, b, right, left], "#dbd8c7");
+  const base = { ...a, elevation: .48 };
+  const end = { ...b, elevation: .48 };
+  face([a, b, end, base], "#a9463a");
+  sign(ctx, project({ ...a, elevation: 2.1 }), project({ ...b, elevation: 2.1 }), "BIENVENUE AU QUÉBEC", "#4b6553", 1.4);
+}
+
+function sign(ctx, first, last, label, color, size) {
+  if (!first || !last) return;
+  const [left, right] = first.x <= last.x ? [first, last] : [last, first];
+  const span = Math.hypot(right.x - left.x, right.y - left.y);
+  const font = Math.min(size * (left.scale + right.scale) / 2, span / (label.length * .64));
+  if (font < 5 || span < 12) return;
+  ctx.save();
+  ctx.translate((left.x + right.x) / 2, (left.y + right.y) / 2);
+  ctx.rotate(Math.atan2(right.y - left.y, right.x - left.x));
+  ctx.font = "800 " + font + "px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(label, 0, 0);
+  ctx.restore();
+}
+
+function paintTree(ctx, tree, project, _, width) {
+  const point = project(tree);
+  const size = tree.size * point.scale;
+  if (point.x + size < 0 || point.x - size > width) return;
+  ctx.fillStyle = "#5b4f38";
+  ctx.fillRect(point.x - size * .057, point.y - size * .64, size * .114, size * .64);
+  for (const [x, y, radius, color] of [
+    [-.16, -.64, .24, "#476344"], [.18, -.66, .26, "#416044"],
+    [-.025, -.835, .27, "#52754c"], [-.16, -.87, .16, "#5d8052"],
+  ]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(point.x + size * x, point.y + size * y, size * radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function shape(ctx, color, points) {
@@ -192,7 +345,7 @@ function paintRearCar(ctx, x, y, size, steering) {
   ctx.restore();
 }
 
-function paintMiniMap(ctx, width, map, checkpoints, car) {
+function paintMiniMap(ctx, width, map, checkpoints, car, mapScale) {
   const size = Math.min(width * .31, 232);
   const margin = Math.min(width * .035, 26);
   const height = size * 284 / 640;
@@ -206,13 +359,13 @@ function paintMiniMap(ctx, width, map, checkpoints, car) {
   for (const point of checkpoints) {
     ctx.fillStyle = point.discovered ? "#d8cd95" : "#ffe08a";
     ctx.beginPath();
-    ctx.arc(point.x, point.y, 11, 0, Math.PI * 2);
+    ctx.arc(point.x / mapScale, point.y / mapScale, 11, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#fff6d8";
   ctx.beginPath();
-  ctx.arc(car.x, car.y, 12, 0, Math.PI * 2);
+  ctx.arc(car.x / mapScale, car.y / mapScale, 12, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
