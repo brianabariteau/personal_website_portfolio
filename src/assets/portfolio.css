@@ -936,6 +936,8 @@ h1:focus, h2:focus { outline: none; }
 }
 .race-immersive::backdrop { background: #140e0be8; animation: race-veil 580ms ease-out both; }
 @keyframes race-veil { from { opacity: .12; } }
+.race-immersive[data-returning]::backdrop { animation: race-veil-out 580ms ease-in both; }
+@keyframes race-veil-out { to { opacity: .12; } }
 .race-immersive .project-race {
   width: 100%;
   height: 100%;
@@ -1019,6 +1021,47 @@ h1:focus, h2:focus { outline: none; }
 .race-immersive :is(button, a):focus-visible { outline-color: #ffde95; outline-offset: 3px; }
 .race-immersive .race-card :is(button, a):focus-visible { outline-color: #7e4025; }
 .race-portal-image { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.race-start {
+  position: absolute;
+  z-index: 2;
+  top: clamp(4rem, 21%, 13rem);
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.start-lights {
+  display: flex;
+  gap: clamp(.38rem, 1.1vw, .75rem);
+  padding: clamp(.42rem, 1vw, .65rem);
+  border: 1px solid #747b78;
+  border-radius: .38rem;
+  background: linear-gradient(#3c4242, #151a1b);
+  box-shadow: 0 .25rem .7rem #14232270, inset 0 1px #ffffff2b;
+}
+.start-lights span {
+  width: clamp(1rem, min(3.2vw, 5dvh), 2.1rem);
+  aspect-ratio: 1;
+  border: 2px solid #111516;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #642e2e, #351a1f);
+}
+.start-lights [data-lit] {
+  background: radial-gradient(circle at 40% 36%, #ffafa3, #ff483e 52%, #cb161e 82%);
+  box-shadow: 0 0 .8rem #ff211aa6;
+}
+.start-message {
+  width: max-content;
+  margin: .38rem auto 0;
+  padding: .18rem .48rem;
+  border-radius: .25rem;
+  background: #152820eb;
+  color: #fff1ce;
+  font-size: clamp(.68rem, 1.65vw, .88rem);
+  font-weight: 600;
+}
 
 @media (max-width: 570px) {
   .race-immersive .race-circuit-name { display: none; }

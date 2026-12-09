@@ -108,7 +108,7 @@ export function createRaceScenery(circuit, start) {
   for (let row = 0; row < 2; row++) {
     for (let column = 0; column < 12; column++) {
       const across = ROAD_HALF_WIDTH * (column / 6 - 1);
-      const depth = 18 + row * 2.4;
+      const depth = row * 2.4;
       const first = offset(startPoint, across);
       const last = offset(startPoint, across + ROAD_HALF_WIDTH / 6);
       kerbs.push({

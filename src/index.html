@@ -150,7 +150,13 @@
                     <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
                     <button class="race-exit" type="button" data-race-exit>Back to book</button>
                   </div>
-                  <canvas class="race-track" data-race-track tabindex="-1" aria-label="Playable circuit" aria-describedby="race-help"></canvas>
+                  <canvas class="race-track" data-race-track tabindex="-1" aria-label="Drive the Ferrari around Circuit Gilles-Villeneuve" aria-describedby="race-help"></canvas>
+                  <div class="race-start" data-race-start hidden>
+                    <div class="start-lights" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <p class="start-message" data-start-message role="status">Wait for lights out</p>
+                  </div>
                   <button class="race-enter" type="button" aria-haspopup="dialog" data-race-enter>
                     <span class="race-invitation">Click on the window</span>
                   </button>
