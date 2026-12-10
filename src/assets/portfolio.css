@@ -14,14 +14,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "EB Garamond";
-  src: url("./fonts/eb-garamond.woff2") format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
   --library: #18110d;
@@ -31,7 +23,6 @@
   --paper-texture: url("./antique-paper.webp");
   --ink: #3c251c;
   --serif: "IM Fell English", Georgia, serif;
-  --book-text: "EB Garamond", Georgia, serif;
   --sans: "DM Sans", system-ui, sans-serif;
 }
 
@@ -680,8 +671,9 @@ h1:focus, h2:focus { outline: none; }
 .paper-page {
   min-width: 0;
   min-height: 0;
-  font-family: var(--book-text);
-  font-size: clamp(.96rem, 2.55dvh, 1.16rem);
+  font-family: var(--serif);
+  font-size: clamp(1rem, 2.45dvh, 1.18rem);
+  line-height: 1.45;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   background-color: var(--paper);
@@ -754,9 +746,8 @@ h1:focus, h2:focus { outline: none; }
 .page-kicker {
   margin: 0 0 .3rem;
   color: #755237;
-  font-family: var(--sans);
   font-size: .75rem;
-  font-weight: 600;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: .17em;
 }
@@ -769,7 +760,7 @@ h1:focus, h2:focus { outline: none; }
 .page-intro h2 { font-size: clamp(2.45rem, min(7.5vw, 12dvh), 7rem); }
 .page-intro em { white-space: nowrap; }
 .page-gesture { margin: .55rem 0 0; color: #654632; }
-.chapter p { margin: 0; max-width: 50ch; }
+.chapter p { margin: 0; max-width: 46ch; }
 .profile-links {
   display: flex;
   flex-wrap: wrap;
@@ -945,7 +936,11 @@ h1:focus, h2:focus { outline: none; }
 }
 .race-card h3:focus { outline: none; }
 .race-card-header button { min-height: 1.65rem; font-size: 1rem; }
-.race-project { font-size: clamp(.78rem, 2dvh, .95rem); }
+.race-project {
+  font-family: var(--serif);
+  font-size: clamp(.85rem, 2.1dvh, 1.02rem);
+  line-height: 1.45;
+}
 .race-project a { display: inline-block; margin-top: .55em; font-weight: 600; text-underline-offset: .2em; }
 .race-project-index { display: grid; gap: .2rem; }
 .race-project-index button { text-align: left; }
