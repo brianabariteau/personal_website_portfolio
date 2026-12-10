@@ -266,9 +266,9 @@
         <header class="hockey-hud">
           <div class="hockey-team" data-hockey-team></div>
           <div class="hockey-scoreboard" role="group" aria-label="Score and time">
-            <span class="hockey-home">MTL <b data-hockey-home>0</b></span>
-            <span data-hockey-clock>2:00</span>
-            <span class="hockey-away"><b data-hockey-away>0</b> SJS</span>
+            <span>MTL <b data-hockey-home>0</b></span>
+            <span><b data-hockey-clock>1:00</b> <small data-hockey-period>P1</small></span>
+            <span>SJS <b data-hockey-away>0</b></span>
           </div>
           <div class="hockey-navigation">
             <button type="button" data-hockey-list aria-haspopup="dialog">Skills list</button>
@@ -277,6 +277,7 @@
         </header>
         <div class="hockey-arena">
           <canvas data-hockey-live width="960" height="540" tabindex="0" aria-label="Playable Bell Centre ice rink" aria-describedby="hockey-keys"></canvas>
+          <p class="hockey-advantage" data-hockey-advantage role="status" hidden></p>
           <p class="hockey-match-note" data-hockey-note role="status" hidden></p>
         </div>
         <div class="hockey-control-bar">
@@ -290,9 +291,10 @@
             <button type="button" data-hockey-interact disabled>Read skill</button>
             <button type="button" data-hockey-pass>Pass</button>
             <button type="button" data-hockey-shoot>Shoot</button>
+            <button type="button" data-hockey-poke>Poke check</button>
             <button type="button" data-hockey-replay hidden>Play again</button>
           </div>
-          <p id="hockey-keys">Arrows or WASD skate · Space shoots · X passes · Enter reads a nearby skill</p>
+          <p id="hockey-keys">Arrows or WASD skate · Click, tap, or Q/E to aim · Space shoots · X passes · C poke-checks · Enter reads a skill</p>
         </div>
       </div>
     </dialog>

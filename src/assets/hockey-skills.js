@@ -5,28 +5,75 @@ const skateKeys = {
   arrowdown: "down", s: "down", arrowright: "right", d: "right",
 };
 
-function paintRink(ctx) {
-  const { width, height, left, right, top, bottom, centerX, centerY, corner, goalLeft, goalRight, mouth } = ICE;
-  const stands = ctx.createLinearGradient(0, 0, 0, height);
-  stands.addColorStop(0, "#212a38");
-  stands.addColorStop(.6, "#0d1622");
-  stands.addColorStop(1, "#172330");
-  ctx.fillStyle = stands;
-  ctx.fillRect(0, 0, width, height);
+const arena = { width: 1120, height: 670, x: 80, y: 64 };
 
-  const seatColors = ["#4c2738", "#583340", "#26384a", "#903a47", "#475262"];
-  for (let row = 0; row < 3; row++) {
-    for (let x = 15; x < width - 10; x += 11) {
-      ctx.fillStyle = seatColors[(x * 3 + row * 7) % seatColors.length];
-      ctx.fillRect(x, 8 + row * 11, 7, 6);
-      ctx.fillRect(x, 522 + row * 7, 7, 4);
+function paintStands(ctx) {
+  const { width, height, x, y } = arena;
+  const light = ctx.createRadialGradient(width / 2, height / 2, 190, width / 2, height / 2, 610);
+  light.addColorStop(0, "#342738");
+  light.addColorStop(.68, "#222336");
+  light.addColorStop(1, "#0b1222");
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.translate(x + ICE.centerX, y + ICE.centerY);
+  const colors = ["#a82b49", "#dc3d56", "#eeebe4", "#354e82", "#502e44", "#502e44", "#315063", "#1a7372"];
+  for (let row = 10; row >= 0; row--) {
+    const rx = 474 + row * 7.5;
+    const ry = 218 + row * 6.7;
+    const corner = 76 + row * 6.5;
+    ctx.beginPath();
+    ctx.roundRect(-rx, -ry, rx * 2, ry * 2, corner);
+    ctx.strokeStyle = row === 3 || row === 7 ? "#805970" : "#61334a";
+    ctx.lineWidth = row === 3 || row === 7 ? 2.5 : 5;
+    ctx.stroke();
+    if (row === 3 || row === 7) continue;
+    let seat = 0;
+    function paintFan(placeX, placeY) {
+      const seed = (seat++ * 67 + row * 97) % 43;
+      ctx.fillStyle = "#0d1225";
+      ctx.fillRect(placeX - 4, placeY - 2, 9, 5);
+      ctx.fillStyle = colors[seed % colors.length];
+      ctx.beginPath();
+      ctx.ellipse(placeX, placeY + 1, 3.8, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ["#ba8a70", "#865c50", "#dbc5a5", "#64443c"][seed % 4];
+      ctx.beginPath();
+      ctx.arc(placeX + .2, placeY - 1.6, 1.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const stagger = row % 2 * 3;
+    for (const side of [-1, 1]) {
+      for (let x = -rx + corner + 4 + stagger; x < rx - corner - 4; x += 9) {
+        if (Math.abs(x) % 147 > 12) paintFan(x, ry * side);
+      }
+      for (let y = -ry + corner + 4 + stagger; y < ry - corner - 4; y += 9) {
+        if (Math.abs(y) % 92 > 9) paintFan(rx * side, y);
+      }
+      for (let distance = 5 + stagger; distance < corner * Math.PI / 2 - 4; distance += 9) {
+        const angle = distance / corner;
+        const y = ry - corner + Math.sin(angle) * corner;
+        const x = (rx - corner + Math.cos(angle) * corner) * side;
+        paintFan(x, y);
+        paintFan(x, -y);
+      }
     }
   }
+  ctx.restore();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ebd9d4";
+  ctx.font = "700 12px system-ui";
+  ctx.fillText("GO HABS GO", width / 2, height - 23);
+}
+
+function paintRink(ctx) {
+  const { left, right, top, bottom, centerX, centerY, corner, goalLeft, goalRight, mouth } = ICE;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "700 14px system-ui";
   ctx.fillStyle = "#f5dcc1";
-  ctx.fillText("CENTRE BELL", 174, 59);
+  ctx.fillText("CENTRE BELL", 174, 63);
   for (const [index, x] of [386, 574].entries()) {
     ctx.fillStyle = HOCKEY_TEAMS[index].trim;
     ctx.beginPath();
@@ -58,8 +105,8 @@ function paintRink(ctx) {
   line(goalLeft, 2, "#c24e5a");
   line(goalRight, 2, "#c24e5a");
   line(centerX, 5, "#bd3e50");
-  line(325, 7, "#367baf");
-  line(635, 7, "#367baf");
+  line(ICE.blueLeft, 7, "#367baf");
+  line(ICE.blueRight, 7, "#367baf");
   for (const [x, y, center] of [[centerX, centerY, true], [208, 188], [208, 412], [752, 188], [752, 412]]) {
     ctx.beginPath();
     ctx.arc(x, y, center ? 58 : 43, 0, Math.PI * 2);
@@ -121,9 +168,14 @@ function paintRink(ctx) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = "#a77a3d";
   ctx.stroke(rink);
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, corner + 6);
+  ctx.strokeStyle = "#86b7c296";
+  ctx.stroke();
 }
 
-function paintSkater(ctx, skater, selected, phase) {
+function paintSkater(ctx, skater, selected, phase, recipient) {
   const colors = HOCKEY_TEAMS[skater.team];
   ctx.save();
   ctx.translate(skater.x, skater.y);
@@ -137,6 +189,15 @@ function paintSkater(ctx, skater, selected, phase) {
     ctx.lineWidth = skater.controlled ? 3 : 2;
     ctx.strokeStyle = skater.controlled ? "#e5a740" : "#bb7d22";
     ctx.stroke();
+  }
+  if (recipient) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "#008f7c";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   ctx.save();
   ctx.rotate(skater.facing ?? 0);
@@ -179,16 +240,105 @@ function paintSkater(ctx, skater, selected, phase) {
   ctx.restore();
 }
 
-function paintHockey(ctx, rink, match, selected, portrait = false) {
+function clockText(match) {
+  const seconds = Math.ceil(match.shootout ? match.shootout.time : match.remaining);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function periodText(match) {
+  return match.shootout ? "SO" : match.period === 4 ? "OT" : `P${match.period}`;
+}
+
+function paintScoreboard(ctx, match, x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#434656";
+  ctx.beginPath();
+  ctx.moveTo(-147, -59);
+  ctx.lineTo(-127, -37);
+  ctx.moveTo(147, -59);
+  ctx.lineTo(127, -37);
+  ctx.stroke();
+  ctx.shadowColor = "#080c1bdd";
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = "#090e19";
+  ctx.beginPath();
+  ctx.roundRect(-168, -44, 336, 91, [9, 9, 14, 14]);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#822741";
+  ctx.fillRect(-163, -34, 326, 20);
+  ctx.fillStyle = "#ffe8e4";
+  ctx.font = "800 11px system-ui";
+  ctx.fillText("CENTRE BELL", 0, -24);
+  ctx.fillStyle = "#182132";
+  ctx.fillRect(-159, -10, 318, 43);
+  for (const [team, x] of [[0, -107], [1, 107]]) {
+    ctx.fillStyle = HOCKEY_TEAMS[team].jersey;
+    ctx.fillRect(x - 46, -10, 92, 43);
+    ctx.fillStyle = "#fff3ec";
+    ctx.font = "800 12px system-ui";
+    ctx.fillText(HOCKEY_TEAMS[team].short, x - 18, 11);
+    ctx.font = "800 23px system-ui";
+    ctx.fillText(match.score[team], x + 19, 11);
+    if (match.shootout) {
+      const attempts = match.shootout.attempts[team].slice(-3);
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = attempts[i] === true ? "#adf2cd" : attempts[i] === false ? "#fd9d85" : "#b9afbe55";
+        ctx.beginPath();
+        ctx.arc(x + (i - 1) * 10, 38, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.fillStyle = "#ffe1a4";
+  ctx.font = "700 20px ui-monospace, monospace";
+  ctx.fillText(clockText(match), 0, 8);
+  ctx.font = "700 9px system-ui";
+  ctx.fillText(periodText(match), 0, 25);
+  ctx.fillStyle = match.faceoff && match.message.includes("scores") ? "#ffbc79" : "#b14966";
+  if (!match.shootout) ctx.fillRect(-141, 37, 282, 2);
+  ctx.restore();
+}
+
+function paintHockey(ctx, rink, game, selected, portrait = false, bookPreview = false) {
+  const { match } = game;
   ctx.save();
   if (portrait) {
-    ctx.translate(ICE.height, 0);
+    ctx.translate(arena.height, 0);
     ctx.rotate(Math.PI / 2);
   }
-  ctx.drawImage(rink, 0, 0);
-  const phase = 120 - match.remaining;
+  ctx.drawImage(rink, bookPreview ? -arena.x : 0, bookPreview ? -arena.y : 0);
+  if (!bookPreview) {
+    ctx.translate(arena.x, arena.y);
+    if (!portrait) paintScoreboard(ctx, match, ICE.centerX, -8);
+  }
+  const phase = match.elapsed;
+  const recipient = game.receiver();
   for (const skater of match.benches) paintSkater(ctx, skater, selected === skater, phase);
-  for (const skater of match.skaters) paintSkater(ctx, skater, selected === skater, phase);
+  for (const skater of match.skaters) {
+    if (skater.active) paintSkater(ctx, skater, selected === skater, phase, skater === recipient);
+  }
+  if (!bookPreview && match.puck.owner === match.player && !match.ended && !match.faceoff) {
+    const aim = game.aimPoint();
+    ctx.beginPath();
+    ctx.moveTo(match.player.x, match.player.y);
+    ctx.lineTo(aim.x, aim.y);
+    ctx.setLineDash([5, 7]);
+    ctx.strokeStyle = "#65447bb5";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(aim.x, aim.y, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = "#673e7b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
   ctx.beginPath();
   ctx.arc(match.puck.x, match.puck.y, 4.8, 0, Math.PI * 2);
   ctx.fillStyle = "#14202a";
@@ -197,6 +347,7 @@ function paintHockey(ctx, rink, match, selected, portrait = false) {
   ctx.fill();
   ctx.stroke();
   ctx.restore();
+  if (portrait) paintScoreboard(ctx, match, arena.height / 2, 55, .94);
 }
 
 export function initializeHockeySkills(chapter, sound) {
@@ -211,9 +362,14 @@ export function initializeHockeySkills(chapter, sound) {
   const live = dialog.querySelector("[data-hockey-live]");
   const panel = dialog.querySelector(".hockey-game");
   const interact = dialog.querySelector("[data-hockey-interact]");
+  const shootButton = dialog.querySelector("[data-hockey-shoot]");
+  const passButton = dialog.querySelector("[data-hockey-pass]");
+  const pokeButton = dialog.querySelector("[data-hockey-poke]");
   const replay = dialog.querySelector("[data-hockey-replay]");
   const note = dialog.querySelector("[data-hockey-note]");
   const clock = dialog.querySelector("[data-hockey-clock]");
+  const period = dialog.querySelector("[data-hockey-period]");
+  const advantage = dialog.querySelector("[data-hockey-advantage]");
   const team = dialog.querySelector("[data-hockey-team]");
   const scores = [dialog.querySelector("[data-hockey-home]"), dialog.querySelector("[data-hockey-away]")];
   const skills = [...catalog.children].map(entry => ({
@@ -221,14 +377,18 @@ export function initializeHockeySkills(chapter, sound) {
   }));
 
   const rink = document.createElement("canvas");
-  rink.width = ICE.width;
-  rink.height = ICE.height;
+  rink.width = arena.width;
+  rink.height = arena.height;
   const rinkContext = rink.getContext("2d");
   const previewContext = preview.getContext("2d");
   const liveContext = live.getContext("2d");
   if (!rinkContext || !previewContext || !liveContext || typeof dialog.showModal !== "function") return;
+  paintStands(rinkContext);
+  rinkContext.save();
+  rinkContext.translate(arena.x, arena.y);
   paintRink(rinkContext);
-  paintHockey(previewContext, rink, createHockeyMatch(() => 0).match, null);
+  rinkContext.restore();
+  paintHockey(previewContext, rink, createHockeyMatch(() => 0), null, false, true);
   let previewImage;
 
   const portrait = matchMedia("(max-width: 640px) and (orientation: portrait)");
@@ -243,6 +403,7 @@ export function initializeHockeySkills(chapter, sound) {
   let leaving = false;
   let announcer = "";
   let cardTrigger;
+  let fixedAim = false;
 
   function clearInput() {
     keysDown.clear();
@@ -251,9 +412,29 @@ export function initializeHockeySkills(chapter, sound) {
   }
 
   function resizeIce() {
-    live.width = portrait.matches ? ICE.height : ICE.width;
-    live.height = portrait.matches ? ICE.width : ICE.height;
-    if (dialog.open) paintHockey(liveContext, rink, game.match, game.nearby(), portrait.matches);
+    live.width = portrait.matches ? arena.height : arena.width;
+    live.height = portrait.matches ? arena.width : arena.height;
+    if (dialog.open) paintHockey(liveContext, rink, game, game.nearby(), portrait.matches);
+  }
+
+  function pointOnIce(event) {
+    const bounds = live.getBoundingClientRect();
+    const scale = Math.min(bounds.width / live.width, bounds.height / live.height);
+    const x = (event.clientX - bounds.left - (bounds.width - live.width * scale) / 2) / scale;
+    const y = (event.clientY - bounds.top - (bounds.height - live.height * scale) / 2) / scale;
+    return {
+      x: Math.max(ICE.left, Math.min(ICE.right, (portrait.matches ? y : x) - arena.x)),
+      y: Math.max(ICE.top, Math.min(ICE.bottom, (portrait.matches ? arena.height - x : y) - arena.y)),
+    };
+  }
+
+  function steerAim(turn) {
+    const from = game.match.player;
+    const aim = game.aimPoint();
+    const angle = Math.atan2(aim.y - from.y, aim.x - from.x) + turn;
+    const distance = Math.max(115, Math.hypot(aim.x - from.x, aim.y - from.y));
+    game.setAim({ x: from.x + Math.cos(angle) * distance, y: from.y + Math.sin(angle) * distance });
+    fixedAim = true;
   }
 
   function playFrame(time) {
@@ -264,6 +445,8 @@ export function initializeHockeySkills(chapter, sound) {
       const x = Number(directions.has("right")) - Number(directions.has("left"));
       const y = Number(directions.has("down")) - Number(directions.has("up"));
       const input = portrait.matches ? { x: y, y: -x } : { x, y };
+      const turn = Number(keysDown.has("e")) - Number(keysDown.has("q"));
+      if (turn) steerAim(turn * remaining * 2.35);
       while (remaining > 0) {
         const step = Math.min(remaining, 1 / 120);
         game.tick(step, input);
@@ -272,17 +455,29 @@ export function initializeHockeySkills(chapter, sound) {
     }
     lastTime = time;
     const nearby = game.nearby();
-    paintHockey(liveContext, rink, match, nearby, portrait.matches);
-    interact.disabled = !nearby;
-    replay.hidden = !match.ended;
-    const seconds = Math.ceil(match.remaining);
-    const timeText = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    paintHockey(liveContext, rink, game, nearby, portrait.matches);
+    interact.toggleAttribute("disabled", !nearby);
+    replay.toggleAttribute("hidden", !match.ended);
+    const hasPuck = !match.ended && !match.faceoff && match.puck.owner === match.player;
+    shootButton.toggleAttribute("disabled", !hasPuck);
+    passButton.toggleAttribute("disabled", !hasPuck || Boolean(match.shootout));
+    pokeButton.toggleAttribute("disabled", hasPuck || Boolean(match.faceoff || match.ended || match.shootout));
+    const timeText = clockText(match);
     if (clock.textContent !== timeText) clock.textContent = timeText;
+    const periodLabel = periodText(match);
+    if (period.textContent !== periodLabel) period.textContent = periodLabel;
     scores.forEach((score, index) => {
       if (score.textContent !== String(match.score[index])) score.textContent = match.score[index];
     });
-    const status = match.ended ? "Final score" : match.faceoff ? `${HOCKEY_TEAMS[match.lastGoal].short} scores!`
-      : nearby ? `Nearby skill · ${skills[nearby.skill].name}` : "";
+    const numbers = [0, 1].map(team => match.skaters.filter(skater => skater.active && !skater.goalie && skater.team === team).length);
+    const extra = numbers[0] > numbers[1] ? 0 : 1;
+    const strength = numbers[0] === numbers[1] || match.shootout ? ""
+      : `${HOCKEY_TEAMS[extra].short} power play · ${numbers[extra]} on ${numbers[1 - extra]}`;
+    if (advantage.textContent !== strength) advantage.textContent = strength;
+    advantage.toggleAttribute("hidden", !strength);
+    const status = match.message || (match.delayedPenalty ? "Delayed penalty" : match.offside !== null
+      ? `${HOCKEY_TEAMS[match.offside].short} delayed offside · Tag up`
+      : nearby ? `Nearby skill · ${skills[nearby.skill].name}` : "");
     if (status !== announcer) {
       announcer = status;
       note.textContent = status;
@@ -296,6 +491,7 @@ export function initializeHockeySkills(chapter, sound) {
     game = createHockeyMatch(teamChoice);
     team.textContent = `You’re playing for the ${HOCKEY_TEAMS[game.match.playerTeam].name}`;
     team.dataset.team = game.match.playerTeam;
+    fixedAim = false;
     clearInput();
     live.focus({ preventScroll: true });
   }
@@ -398,21 +594,38 @@ export function initializeHockeySkills(chapter, sound) {
     if (active && !leaving) cardTrigger?.focus({ preventScroll: true });
   });
   interact.addEventListener("click", readNearby);
-  dialog.querySelector("[data-hockey-shoot]").addEventListener("click", () => game.shoot());
-  dialog.querySelector("[data-hockey-pass]").addEventListener("click", () => game.pass());
+  function shoot() {
+    game.shoot();
+    fixedAim = false;
+  }
+  function pass() {
+    game.pass();
+    fixedAim = false;
+  }
+  shootButton.addEventListener("click", shoot);
+  passButton.addEventListener("click", pass);
+  pokeButton.addEventListener("click", () => game.poke());
+  live.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && !leaving && !fixedAim) game.setAim(pointOnIce(event));
+  });
+  live.addEventListener("pointerdown", event => {
+    if (leaving) return;
+    game.setAim(pointOnIce(event));
+    fixedAim = true;
+  });
   replay.addEventListener("click", () => startMatch(false));
 
   dialog.addEventListener("keydown", event => {
     if (readout.open || leaving || event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
-    if (skateKeys[key]) {
+    if (skateKeys[key] || key === "q" || key === "e") {
       event.preventDefault();
       if (event.target !== live) live.focus({ preventScroll: true });
       keysDown.add(key);
       return;
     }
-    if (event.repeat || (key !== "x" && event.target.closest("button"))) return;
-    const action = { " ": () => game.shoot(), x: () => game.pass(), enter: readNearby }[key];
+    if (event.repeat || ((key === " " || key === "enter") && event.target.closest("button"))) return;
+    const action = { " ": shoot, x: pass, c: () => game.poke(), enter: readNearby }[key];
     if (action) {
       event.preventDefault();
       action();

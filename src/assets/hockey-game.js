@@ -1,6 +1,7 @@
 export const ICE = {
   width: 960, height: 540, left: 32, right: 928, top: 90, bottom: 510,
-  centerX: 480, centerY: 300, corner: 58, goalLeft: 94, goalRight: 866, mouth: 42,
+  centerX: 480, centerY: 300, corner: 58, goalLeft: 94, goalRight: 866,
+  blueLeft: 325, blueRight: 635, mouth: 42,
 };
 
 export const HOCKEY_TEAMS = [
@@ -8,58 +9,111 @@ export const HOCKEY_TEAMS = [
   { name: "San Jose Sharks", short: "SJS", jersey: "#007a79", trim: "#152e38", helmet: "#172f35" },
 ];
 
+const PERIOD_TIME = 60;
+const OVERTIME_TIME = 30;
+const MINOR_TIME = 8;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rinkCenter = { x: ICE.centerX, y: ICE.centerY };
+const lineup = [
+  [448, 300], [365, 208], [365, 392], [245, 246], [245, 354], [102, 300],
+];
 
 export function createHockeyMatch(random = Math.random) {
   const playerTeam = random() < .5 ? 0 : 1;
   const match = {
-    playerTeam, skaters: [], benches: [], score: [0, 0],
-    puck: { x: ICE.centerX, y: ICE.centerY, vx: 0, vy: 0, owner: null, release: 0 },
-    remaining: 120, faceoff: 0, lastGoal: null, ended: false,
+    playerTeam, skaters: [], benches: [], score: [0, 0], puck: {},
+    period: 1, remaining: PERIOD_TIME, faceoff: 1, ended: false,
+    message: "Period 1 · Centre ice faceoff", penalties: [], delayedPenalty: null,
+    offside: null, icing: null, shootout: null, elapsed: 0,
   };
-
-  const lineup = [
-    [448, 300], [365, 208], [365, 392], [245, 246], [245, 354], [102, 300],
-  ];
 
   let skill = 0;
   for (const team of [0, 1]) {
-    for (const [role, [x, y]] of lineup.entries()) {
+    lineup.forEach((_, role) => {
       const controlled = team === playerTeam && role === 0;
       const skater = {
-        team, role, controlled, goalie: role === 5, skill: controlled ? null : skill++,
-        homeX: team === 0 ? x : ICE.width - x, homeY: y,
-        facing: team === 0 ? 0 : Math.PI, number: role === 5 ? 30 : 11 + role * 3,
+        team, role, controlled, goalie: role === 5, active: true,
+        skill: controlled ? null : skill++, number: role === 5 ? 30 : 11 + role * 3,
       };
       match.skaters.push(skater);
       if (controlled) match.player = skater;
-    }
+    });
   }
   for (const [index, x] of [360, 412, 548, 600].entries()) {
     match.benches.push({ x, y: 71, team: Number(index > 1), skill: skill++, number: 31 + index });
   }
-  resetFaceoff();
-  const outfield = match.skaters.filter(skater => !skater.goalie);
-  const targets = [...match.skaters.filter(skater => !skater.controlled), ...match.benches];
 
-  function resetFaceoff() {
-    for (const skater of match.skaters) {
-      Object.assign(skater, {
-        x: skater.homeX, y: skater.homeY, vx: 0, vy: 0,
-        facing: skater.team === 0 ? 0 : Math.PI, controlTime: 0, recovery: 0,
-      });
+  const outfield = match.skaters.filter(skater => !skater.goalie);
+  const goalies = match.skaters.filter(skater => skater.goalie);
+  let dropAt = rinkCenter;
+  let aim;
+  let nextShootoutAttempt = false;
+  prepareFaceoff(rinkCenter);
+
+  function direction(team) {
+    return (team === 0 ? 1 : -1) * (match.period % 2 === 1 || match.shootout ? 1 : -1);
+  }
+
+  const net = team => direction(team) > 0 ? ICE.goalRight : ICE.goalLeft;
+  const blue = team => direction(team) > 0 ? ICE.blueRight : ICE.blueLeft;
+  const inZone = (point, team, margin = 0) => (point.x - blue(team)) * direction(team) > margin;
+  const attackers = team => outfield.filter(skater => skater.active && skater.team === team);
+  const otherGoalie = team => goalies[1 - team];
+
+  function assignControl(skater) {
+    if (skater === match.player) return;
+    match.player.controlled = false;
+    match.player.skill = skater.skill;
+    skater.skill = null;
+    skater.controlled = true;
+    match.player = skater;
+  }
+
+  function updateStrength() {
+    const left = [0, 1].map(team => match.penalties.filter(minor => minor.skater.team === team).length);
+    for (const team of [0, 1]) {
+      const skaters = outfield.filter(skater => skater.team === team);
+      const count = match.period === 4
+        ? 3 + Math.max(0, left[1 - team] - left[team])
+        : 5 - left[team];
+      const eligible = skaters.filter(skater => !match.penalties.some(minor => minor.skater === skater));
+      if (team === playerTeam && !eligible.slice(0, count).includes(match.player)) assignControl(eligible[0]);
+      for (const skater of skaters) {
+        const slot = eligible.indexOf(skater);
+        const onIce = slot >= 0 && slot < count;
+        if (onIce && !skater.active) {
+          Object.assign(skater, { x: ICE.centerX - direction(team) * 33, y: ICE.top + 14, vx: 0, vy: 0 });
+        }
+        skater.active = onIce;
+      }
     }
-    Object.assign(match.puck, {
-      x: ICE.centerX, y: ICE.centerY,
-      vx: 0, vy: 0, owner: null, release: 0,
-    });
+  }
+
+  function prepareFaceoff(spot) {
+    for (const skater of match.skaters) {
+      const [x, y] = lineup[skater.role];
+      const forward = skater.team === 0 ? 1 : -1;
+      const attack = forward * (match.period % 2 === 1 ? 1 : -1);
+      const home = ICE.centerX + (x - ICE.centerX) * attack;
+      const center = match.skaters.find(actor => actor.team === skater.team && actor.active && !actor.goalie);
+      Object.assign(skater, {
+        x: skater.goalie ? home : skater === center ? spot.x - attack * 31 : home + (spot.x - ICE.centerX) * .53,
+        y: skater === center ? spot.y : y + (skater.goalie ? 0 : (spot.y - ICE.centerY) * .47),
+        homeX: home, homeY: y, vx: 0, vy: 0, facing: attack > 0 ? 0 : Math.PI,
+        recovery: 0, controlTime: 0,
+      });
+      keepInside(skater, 13);
+    }
+    Object.assign(match.puck, { ...spot, owner: null, vx: 0, vy: 0, release: 0, recipient: null, lastTeam: null });
+    match.icing = match.offside = null;
   }
 
   function nearby() {
     let closest = null;
     let reach = 61;
-    for (const skater of targets) {
+    for (const skater of [...match.skaters, ...match.benches]) {
+      if (skater.active === false || skater === match.player) continue;
       const distance = gap(match.player, skater);
       if (distance >= reach) continue;
       closest = skater;
@@ -68,65 +122,225 @@ export function createHockeyMatch(random = Math.random) {
     return closest;
   }
 
-  function looseTarget() {
-    const { puck } = match;
-    return puck.owner ?? {
-      x: clamp(puck.x + puck.vx * .12, ICE.left + 12, ICE.right - 12),
-      y: clamp(puck.y + puck.vy * .12, ICE.top + 12, ICE.bottom - 12),
-    };
+  function whistle(message, spot, delay = 1.45) {
+    if (match.delayedPenalty) {
+      const { skater, reason, location } = match.delayedPenalty;
+      match.delayedPenalty = null;
+      match.penalties.push({ skater, remaining: MINOR_TIME });
+      updateStrength();
+      message = `${HOCKEY_TEAMS[skater.team].short} minor · ${reason}`;
+      spot = endDot(skater.team, location.y);
+    }
+    match.faceoff = delay;
+    match.message = message;
+    match.puck.vx = match.puck.vy = 0;
+    dropAt = spot;
+  }
+
+  const endDot = (defendingTeam, y) => ({
+    x: direction(defendingTeam) > 0 ? 208 : 752, y: y < ICE.centerY ? 188 : 412,
+  });
+  const neutralDot = (team, y) => ({
+    x: blue(team) - direction(team) * 25, y: y < ICE.centerY ? 188 : 412,
+  });
+
+  function advancePeriod() {
+    aim = undefined;
+    if (match.period < 3) {
+      match.period++;
+      match.remaining = PERIOD_TIME;
+      whistle(`Period ${match.period} · Teams change ends`, rinkCenter, 2);
+    } else if (match.score[0] !== match.score[1]) {
+      finish();
+    } else if (match.period === 3) {
+      match.period = 4;
+      match.remaining = OVERTIME_TIME;
+      updateStrength();
+      whistle("Overtime · 3-on-3 at even strength", rinkCenter, 2);
+    } else {
+      match.shootout = { attempts: [[], []], team: 0, time: 0 };
+      nextShootoutAttempt = true;
+      match.message = "Shootout · Three rounds";
+      match.faceoff = 1.9;
+    }
+  }
+
+  function finish(winner) {
+    match.ended = true;
+    match.faceoff = 0;
+    match.message = winner === undefined ? "Final score" : `${HOCKEY_TEAMS[winner].short} wins the shootout`;
+  }
+
+  function startAttempt() {
+    aim = undefined;
+    const { shootout } = match;
+    for (const skater of match.skaters) skater.active = false;
+    const shooter = shootout.team === playerTeam ? match.player : outfield.find(skater => skater.team === shootout.team);
+    const goalie = otherGoalie(shootout.team);
+    const attack = direction(shootout.team);
+    Object.assign(shooter, { x: ICE.centerX, y: ICE.centerY, vx: 0, vy: 0, active: true, facing: attack > 0 ? 0 : Math.PI });
+    Object.assign(goalie, { x: net(shootout.team) - attack * 16, y: ICE.centerY, vx: 0, vy: 0, active: true });
+    Object.assign(match.puck, { x: shooter.x, y: shooter.y, owner: shooter, vx: 0, vy: 0, recipient: null, lastTeam: shootout.team });
+    match.icing = match.offside = null;
+    Object.assign(shootout, { shooter, time: 7, released: false });
+    const round = Math.floor((shootout.attempts[0].length + shootout.attempts[1].length) / 2) + 1;
+    match.message = `Shootout round ${round} · ${shootout.team === playerTeam ? "Skate in and aim" : "Opponent shooting"}`;
+    nextShootoutAttempt = false;
+  }
+
+  function recordAttempt(scored) {
+    const { shootout } = match;
+    const team = shootout.team;
+    const attempts = shootout.attempts;
+    attempts[team].push(scored);
+    const scores = attempts.map(results => results.filter(Boolean).length);
+    const tiedAttempts = attempts[0].length === attempts[1].length;
+    const winner = scores[0] > scores[1] ? 0 : 1;
+    const clinched = scores[winner] > scores[1 - winner] + Math.max(0, 3 - attempts[1 - winner].length);
+    if ((tiedAttempts && attempts[0].length >= 3 && scores[0] !== scores[1]) || (attempts[winner].length <= 3 && clinched)) {
+      match.score[winner]++;
+      finish(winner);
+      return;
+    }
+    shootout.team = 1 - team;
+    nextShootoutAttempt = true;
+    match.faceoff = 1.2;
+    match.message = scored ? `${HOCKEY_TEAMS[team].short} scores` : `${HOCKEY_TEAMS[team].short} misses`;
+  }
+
+  function tickShootout(dt, input) {
+    const { shootout, puck } = match;
+    const { shooter, team } = shootout;
+    shootout.time -= dt;
+    if (shootout.time <= 0) return recordAttempt(false);
+    const attack = direction(team);
+    if (!shootout.released) {
+      if (shooter.controlled) move(shooter, Math.max(0, input.x * attack) * attack, input.y, dt, 238);
+      else {
+        const lane = shootout.attempts[team].length % 2 ? -1 : 1;
+        moveToward(shooter, net(team), ICE.centerY + lane * 62, dt, 186);
+        if (Math.abs(net(team) - shooter.x) < 151) takeShot(shooter);
+      }
+      if ((net(team) - shooter.x) * attack < 14) return recordAttempt(false);
+    }
+    moveGoalie(otherGoalie(team), puck, dt);
+    const result = updatePuck(dt);
+    if (shootout.released && result !== "goal" && (puck.vx * attack <= 0 || Math.hypot(puck.vx, puck.vy) < 44)) recordAttempt(false);
   }
 
   function tick(dt, input) {
     if (match.ended) return;
+    match.elapsed += dt;
     if (match.faceoff > 0) {
       match.faceoff = Math.max(0, match.faceoff - dt);
-      if (match.faceoff === 0) resetFaceoff();
+      if (!match.faceoff) {
+        if (nextShootoutAttempt) startAttempt();
+        else {
+          prepareFaceoff(dropAt);
+          match.message = "";
+        }
+      }
       return;
     }
+    if (match.shootout) return tickShootout(dt, input);
+
     match.remaining = Math.max(0, match.remaining - dt);
-    if (!match.remaining) {
-      match.ended = true;
-      return;
+    if (!match.remaining) return advancePeriod();
+    for (const skater of match.skaters) skater.recovery = Math.max(0, skater.recovery - dt);
+    for (const penalty of match.penalties) penalty.remaining -= dt;
+    if (match.penalties.some(minor => minor.remaining <= 0)) {
+      match.penalties = match.penalties.filter(minor => minor.remaining > 0);
+      updateStrength();
     }
 
     const { puck, player } = match;
-    const target = looseTarget();
-    const chasers = [null, null];
-    for (const skater of outfield) {
-      if (skater.controlled || skater === puck.owner || skater.recovery > .5) continue;
-      if (!chasers[skater.team] || gap(skater, target) < gap(chasers[skater.team], target)) {
-        chasers[skater.team] = skater;
+    const target = puck.owner ?? {
+      x: clamp(puck.x + puck.vx * .21, ICE.left + 15, ICE.right - 15),
+      y: clamp(puck.y + puck.vy * .21, ICE.top + 15, ICE.bottom - 15),
+    };
+    move(player, input.x, input.y, dt, 245);
+    for (const team of [0, 1]) {
+      const line = attackers(team);
+      const pressure = line.filter(skater => skater !== puck.owner && skater.recovery < .7)
+        .sort((a, b) => gap(a, target) + Number(a.controlled) * 37 - gap(b, target) - Number(b.controlled) * 37);
+      for (const skater of line) {
+        if (!skater.controlled) skateBot(skater, target, pressure, dt);
       }
     }
-
-    move(player, input.x, input.y, dt, 248);
-    for (const skater of match.skaters) {
-      skater.recovery = Math.max(0, skater.recovery - dt);
-      if (skater.controlled) continue;
-      if (skater.goalie) {
-        const y = ICE.centerY + clamp((target.y - ICE.centerY) * .65, -ICE.mouth + 9, ICE.mouth - 9);
-        moveToward(skater, skater.homeX + (skater.team ? -6 : 6), y, dt, 115);
-      } else if (skater === puck.owner) {
-        skater.controlTime += dt;
-        const net = skater.team ? ICE.goalLeft : ICE.goalRight;
-        const clearLane = ICE.centerY + (skater.y < ICE.centerY ? -26 : 26);
-        moveToward(skater, net, clearLane, dt, 135);
-        if (Math.abs(net - skater.x) < 190 && skater.controlTime > .35) takeShot(skater);
-      } else if (skater === chasers[skater.team] && puck.owner?.team !== skater.team) {
-        moveToward(skater, target.x, target.y, dt, 172);
-      } else {
-        const depth = (target.x - ICE.centerX) * (puck.owner?.team === skater.team ? .58 : .44);
-        moveToward(skater, skater.homeX + depth, skater.homeY + (target.y - ICE.centerY) * .19, dt, 139);
-      }
-    }
+    for (const goalie of goalies) moveGoalie(goalie, puck, dt);
     separateSkaters();
     updatePuck(dt);
   }
 
+  function skateBot(skater, target, pressure, dt) {
+    const { puck } = match;
+    const { team } = skater;
+    const attack = direction(team);
+    const advancing = puck.owner?.team === team;
+    const checking = !advancing && !puck.owner?.goalie;
+    const clearing = match.offside === team || (!inZone(puck, team) && !inZone(target, team));
+
+    if (skater === puck.owner) {
+      skater.controlTime += dt;
+      const nearest = nearestTo(attackers(1 - team), skater);
+      const danger = gap(nearest, skater) < 89;
+      const lane = nearest.y < skater.y ? 1 : -1;
+      const goal = net(team);
+      const depth = (goal - skater.x) * attack;
+      if (depth > 26 && depth < 205 && skater.controlTime > .25 && match.offside !== team
+        && clearLane(skater, { x: goal, y: ICE.centerY + lane * 28 }) > 17) {
+        takeShot(skater);
+        return;
+      }
+      if (danger && skater.controlTime > .22 && tryPass(skater, null, 29)) return;
+      const ahead = depth < 38 ? goal - attack * 115 : skater.x + attack * Math.min(130, depth - 22);
+      const y = clamp((skater.y + ICE.centerY + lane * (danger ? 188 : 62)) / 2, ICE.top + 27, ICE.bottom - 27);
+      moveToward(skater, ahead, y, dt, 211);
+      return;
+    }
+
+    if (checking && pressure[0] === skater && match.offside !== team) {
+      moveToward(skater, target.x, target.y, dt, 233);
+      if (puck.owner && gap(skater, puck.owner) < 53 && !skater.recovery && !puck.owner.recovery
+        && random() < dt * 3.8) pokeAt(skater, puck.owner);
+      return;
+    }
+
+    const wing = skater.role % 2 ? -1 : 1;
+    const defense = skater.role >= 3;
+    let x;
+    let y;
+    if (advancing) {
+      x = target.x + attack * (defense ? -127 : 105);
+      y = defense ? ICE.centerY + wing * 94 : ICE.centerY + wing * 144;
+    } else if (checking && pressure[1] === skater && !defense) {
+      x = target.x - attack * 74;
+      y = (target.y + ICE.centerY + wing * 76) / 2;
+    } else {
+      x = clamp(target.x - attack * (defense ? 157 : 96), ICE.left + 119, ICE.right - 119);
+      y = ICE.centerY + wing * (defense ? 90 : 153) + (target.y - ICE.centerY) * .19;
+    }
+    if (clearing && (x - blue(team)) * attack > -21) x = blue(team) - attack * 21;
+    moveToward(skater, x, y, dt, advancing ? 205 : 201);
+  }
+
+  function moveGoalie(goalie, puck, dt) {
+    const attack = direction(goalie.team);
+    const goal = net(1 - goalie.team);
+    const towardGoal = puck.vx * attack < -120 && !puck.owner;
+    const arrival = (goal - puck.x) / puck.vx;
+    const projected = towardGoal && arrival > 0 && arrival < .48 ? puck.y + puck.vy * arrival * .48 : puck.y;
+    const y = ICE.centerY + clamp((projected - ICE.centerY) * .78, -ICE.mouth + 11, ICE.mouth - 11);
+    const depth = Math.abs(puck.x - goal) < 148 && puck.owner ? 26 : 14;
+    moveToward(goalie, goal + attack * depth, y, dt, towardGoal ? 122 : 146);
+  }
+
   function separateSkaters() {
-    for (let index = 0; index < match.skaters.length; index++) {
-      const first = match.skaters[index];
-      for (const second of match.skaters.slice(index + 1)) {
+    const lineup = match.skaters.filter(skater => skater.active);
+    for (let index = 0; index < lineup.length; index++) {
+      const first = lineup[index];
+      for (let next = index + 1; next < lineup.length; next++) {
+        const second = lineup[next];
         const distance = gap(first, second);
         if (distance <= .01 || distance >= 28) continue;
         const offset = (28 - distance) / (2 * distance);
@@ -138,48 +352,98 @@ export function createHockeyMatch(random = Math.random) {
         second.y += dy;
       }
     }
-    for (const skater of match.skaters) keepInside(skater, 13);
+    for (const skater of lineup) keepInside(skater, 13);
   }
 
-  function takePossession(skater) {
-    if (match.puck.owner) match.puck.owner.recovery = 1.4;
-    match.puck.owner = skater;
-    skater.recovery = .48;
+  function gainPuck(skater) {
+    const { puck } = match;
+    if (match.offside === skater.team) {
+      whistle(`${HOCKEY_TEAMS[skater.team].short} offside`, neutralDot(skater.team, puck.y));
+      return;
+    }
+    if (match.delayedPenalty?.skater.team === skater.team) {
+      whistle("", rinkCenter);
+      return;
+    }
+    if (puck.owner) puck.owner.recovery = 1.25;
+    Object.assign(puck, { owner: skater, recipient: null, lastTeam: skater.team });
+    skater.recovery = .38;
     skater.controlTime = 0;
+    match.icing = null;
+    if (match.offside !== skater.team) match.offside = null;
+  }
+
+  function checkOffside(previousX) {
+    const { puck } = match;
+    if (match.offside !== null && (!inZone(puck, match.offside) || !attackers(match.offside).some(skater => inZone(skater, match.offside, 5)))) {
+      match.offside = null;
+    }
+    const team = puck.lastTeam;
+    if (team == null || !inZone(puck, team, 3) || inZone({ x: previousX }, team, 3)) return false;
+    if (!attackers(team).some(skater => skater !== puck.owner && inZone(skater, team, 6))) return false;
+    match.offside = team;
+    if (!puck.owner) return false;
+    whistle(`${HOCKEY_TEAMS[team].short} offside`, neutralDot(team, puck.y));
+    return true;
   }
 
   function updatePuck(dt) {
     const { puck } = match;
+    const previousX = puck.x;
+    const previousY = puck.y;
     puck.release = Math.max(0, puck.release - dt);
     if (puck.owner) {
       const carrier = puck.owner;
-      const checker = outfield.find(skater => skater.team !== carrier.team && !skater.recovery
-        && !carrier.recovery && gap(skater, carrier) < (skater.controlled ? 34 : 30)
-        && (carrier.x - skater.x) * skater.vx + (carrier.y - skater.y) * skater.vy > 700);
-      if (checker) takePossession(checker);
-      puck.x = puck.owner.x + Math.cos(puck.owner.facing) * 17;
-      puck.y = puck.owner.y + Math.sin(puck.owner.facing) * 17;
+      if (!match.shootout) {
+        const checker = attackers(1 - carrier.team).find(skater => !skater.recovery && !carrier.recovery
+          && gap(skater, carrier) < 30 && (carrier.x - skater.x) * skater.vx + (carrier.y - skater.y) * skater.vy > 1650);
+        if (checker) gainPuck(checker);
+        if (match.faceoff) return;
+      }
+      puck.x = puck.owner.x + Math.cos(puck.owner.facing) * 16;
+      puck.y = puck.owner.y + Math.sin(puck.owner.facing) * 16;
       keepInside(puck, 4);
-      if (carrier.controlled) carrier.controlTime += dt;
+      if (!match.shootout) checkOffside(previousX);
       return;
     }
 
-    const previousX = puck.x;
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
     const speed = Math.hypot(puck.vx, puck.vy);
-    for (const goalie of match.skaters.filter(skater => skater.goalie)) {
-      if (speed < 25 || gap(goalie, puck) > 19 || (goalie.team === 0 ? puck.vx >= 0 : puck.vx <= 0)) continue;
-      puck.vx = (goalie.team === 0 ? 1 : -1) * Math.max(155, Math.abs(puck.vx) * .72);
-      puck.vy += (puck.y < ICE.centerY ? -1 : 1) * 115;
-      puck.release = .15;
+    if (!match.shootout && checkOffside(previousX)) return;
+    for (const goalie of goalies) {
+      if (!goalie.active || gap(goalie, puck) > 18 || puck.vx * direction(goalie.team) >= 0) continue;
+      match.icing = null;
+      if (!match.shootout && speed < 330) {
+        whistle("Goalie covers the puck", endDot(goalie.team, puck.y));
+        return;
+      }
+      puck.vx = direction(goalie.team) * Math.max(168, Math.abs(puck.vx) * .63);
+      puck.vy = (puck.y < ICE.centerY ? -1 : 1) * 147;
+      puck.release = .13;
+      puck.recipient = null;
+      puck.lastTeam = goalie.team;
       return;
     }
 
-    if (Math.abs(puck.y - ICE.centerY) < ICE.mouth - 5) {
-      if (previousX >= ICE.goalLeft && puck.x < ICE.goalLeft) scoreGoal(1);
-      else if (previousX <= ICE.goalRight && puck.x > ICE.goalRight) scoreGoal(0);
-      if (match.faceoff) return;
+    for (const team of [0, 1]) {
+      const line = net(team);
+      const attack = direction(team);
+      if ((previousX - line) * attack > 4 || (puck.x - line) * attack <= 4) continue;
+      const atLine = (line + attack * 4 - previousX) / (puck.x - previousX);
+      const y = previousY + (puck.y - previousY) * atLine;
+      if (Math.abs(y - ICE.centerY) < ICE.mouth - 5) {
+        scoreGoal(team);
+        return "goal";
+      }
+      if (match.icing === team) {
+        const race = { x: line - attack * 110, y: clamp(y, ICE.top + 25, ICE.bottom - 25) };
+        if (gap(nearestTo(attackers(1 - team), race), race) <= gap(nearestTo(attackers(team), race), race) + 12) {
+          whistle(`${HOCKEY_TEAMS[team].short} icing`, endDot(team, y));
+          return;
+        }
+        match.icing = null;
+      }
     }
 
     const x = puck.x;
@@ -191,67 +455,151 @@ export function createHockeyMatch(random = Math.random) {
       const ny = (puck.y - y) / contact;
       const incoming = puck.vx * nx + puck.vy * ny;
       if (incoming < 0) {
-        puck.vx -= incoming * nx * 1.72;
-        puck.vy -= incoming * ny * 1.72;
+        puck.vx -= incoming * nx * 1.76;
+        puck.vy -= incoming * ny * 1.76;
+        puck.recipient = null;
       }
     }
-    const glide = Math.exp(-dt * 1.18);
-    puck.vx *= glide;
-    puck.vy *= glide;
+    const friction = Math.exp(-dt * .74);
+    puck.vx *= friction;
+    puck.vy *= friction;
 
-    if (puck.release > 0) return;
-    let nearest = null;
-    let distance = Infinity;
-    for (const skater of outfield) {
-      const reach = (skater.controlled ? 25 : 18) - (speed > 315 ? 5 : 0);
-      const approach = gap(skater, puck);
-      if (approach <= reach && approach < distance) {
-        nearest = skater;
-        distance = approach;
-      }
-    }
-    if (nearest) takePossession(nearest);
+    if (match.shootout || puck.release > 0) return;
+    const pickup = nearestTo(outfield.filter(skater => skater.active &&
+      gap(skater, puck) < (skater === puck.recipient ? 30 : speed > 360 ? 13 : 22)), puck);
+    if (pickup) gainPuck(pickup);
   }
 
   function scoreGoal(team) {
+    if (match.shootout) return recordAttempt(true);
+    if (match.offside === team) {
+      whistle(`${HOCKEY_TEAMS[team].short} offside · No goal`, neutralDot(team, match.puck.y));
+      return;
+    }
     match.score[team]++;
-    match.lastGoal = team;
-    match.faceoff = 1.4;
-    match.puck.vx = match.puck.vy = 0;
+    const shortHanded = attackers(1 - team).length < attackers(team).length;
+    const minor = match.penalties.find(entry => entry.skater.team !== team);
+    if (shortHanded && minor) {
+      match.penalties = match.penalties.filter(entry => entry !== minor);
+      updateStrength();
+    } else if (match.delayedPenalty?.skater.team !== team) {
+      match.delayedPenalty = null;
+    }
+    if (match.period === 4) return finish();
+    whistle(`${HOCKEY_TEAMS[team].short} scores!`, rinkCenter);
   }
 
-  function releasePuck(skater, x, y, power) {
-    const angle = Math.atan2(y - skater.y, x - skater.x);
+  function releasePuck(skater, target, power, recipient = null) {
     const { puck } = match;
+    const angle = Math.atan2(target.y - puck.y, target.x - puck.x);
     skater.facing = angle;
     Object.assign(puck, {
-      owner: null, x: skater.x + Math.cos(angle) * 20, y: skater.y + Math.sin(angle) * 20,
-      vx: Math.cos(angle) * power, vy: Math.sin(angle) * power, release: .15,
+      owner: null,
+      vx: Math.cos(angle) * power, vy: Math.sin(angle) * power, release: .065,
+      lastTeam: skater.team, recipient,
     });
+    if (match.shootout) {
+      match.shootout.released = true;
+      return;
+    }
+    match.icing = (puck.x - ICE.centerX) * direction(skater.team) < -4 && puck.vx * direction(skater.team) > 0
+      && attackers(skater.team).length >= attackers(1 - skater.team).length ? skater.team : null;
   }
 
   function takeShot(skater) {
-    const goalie = match.skaters.find(actor => actor.goalie && actor.team !== skater.team);
-    const goal = skater.team ? ICE.goalLeft : ICE.goalRight;
-    const aim = ICE.centerY + (goalie.y > ICE.centerY ? -29 : 29);
-    releasePuck(skater, goal, aim, skater.controlled ? 790 : 690);
+    const goalie = otherGoalie(skater.team);
+    const side = goalie.y > ICE.centerY ? -1 : 1;
+    releasePuck(skater, { x: net(skater.team), y: ICE.centerY + side * (25 + random() * 8) }, 765);
   }
 
-  function shoot() {
-    if (match.faceoff || match.ended || match.puck.owner !== match.player) return;
-    takeShot(match.player);
+  function clearLane(from, to) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    let clearance = 100;
+    for (const rival of attackers(1 - from.team)) {
+      const fraction = ((rival.x - from.x) * dx + (rival.y - from.y) * dy) / Math.max(1, dx * dx + dy * dy);
+      if (fraction < 0 || fraction > 1.07) continue;
+      clearance = Math.min(clearance, Math.hypot(from.x + dx * fraction - rival.x, from.y + dy * fraction - rival.y));
+    }
+    return clearance;
   }
 
-  function pass() {
-    if (match.faceoff || match.ended || match.puck.owner !== match.player) return;
-    const direction = match.playerTeam === 0 ? 1 : -1;
-    const options = outfield.filter(skater => skater.team === match.playerTeam && !skater.controlled);
-    const value = skater => gap(skater, match.player) - (skater.x - match.player.x) * direction * .5;
-    const recipient = options.sort((a, b) => value(a) - value(b))[0];
-    releasePuck(match.player, recipient.x + recipient.vx * .16, recipient.y + recipient.vy * .16, 446);
+  function chooseReceiver(skater, target) {
+    let best;
+    let max = -Infinity;
+    const attack = direction(skater.team);
+    for (const teammate of attackers(skater.team)) {
+      if (teammate === skater) continue;
+      const distance = gap(teammate, skater);
+      const flight = clamp(distance / 625, .1, .42);
+      const lead = { x: teammate.x + teammate.vx * flight, y: teammate.y + teammate.vy * flight };
+      keepInside(lead, 13);
+      const clearance = clearLane(skater, lead);
+      const ahead = (lead.x - skater.x) * attack;
+      const enteringEarly = !inZone(match.puck, skater.team) && inZone(teammate, skater.team, 6);
+      const preferred = target ? Math.min(gap(lead, target), gap(teammate, target)) : 0;
+      const value = clearance * (target ? .45 : 1.35) - distance * .2 + ahead * .28 - preferred * 1.8 - Number(enteringEarly) * 97;
+      if (value <= max) continue;
+      max = value;
+      best = { teammate, lead, clearance, enteringEarly };
+    }
+    return best;
   }
 
-  return { match, tick, nearby, shoot, pass };
+  function tryPass(skater, target, requiredClearance = 0) {
+    const best = chooseReceiver(skater, target);
+    if (!best || best.clearance < requiredClearance || (!skater.controlled && best.enteringEarly)) return false;
+    releasePuck(skater, best.lead, 630, best.teammate);
+    return true;
+  }
+
+  function pokeAt(skater, victim) {
+    if (skater.recovery || match.delayedPenalty) return;
+    const distance = gap(skater, victim);
+    if (distance > 58) return;
+    const angle = Math.atan2(victim.y - skater.y, victim.x - skater.x);
+    const facingTarget = Math.cos(angle - skater.facing);
+    const fromBehind = Math.cos(angle - victim.facing) > .67;
+    skater.recovery = .8;
+    if (victim === match.puck.owner && !fromBehind && facingTarget > .12) {
+      if (!victim.recovery) gainPuck(skater);
+    } else if (facingTarget > .1 && (victim !== match.puck.owner || fromBehind)
+      && (skater.controlled || random() < .55)
+      && match.penalties.filter(minor => minor.skater.team === skater.team).length < 2) {
+      match.delayedPenalty = { skater, reason: victim === match.puck.owner ? "Tripping" : "Interference", location: { y: victim.y } };
+      if (match.puck.owner?.team === skater.team || !match.puck.owner) whistle("", rinkCenter);
+    }
+  }
+
+  const aimPoint = () => aim ?? { x: net(playerTeam), y: ICE.centerY };
+  const hasPuck = () => !match.faceoff && !match.ended && match.puck.owner === match.player;
+  return {
+    match, tick, nearby, aimPoint,
+    setAim(target) { aim = target; },
+    receiver() { return hasPuck() && !match.shootout ? chooseReceiver(match.player, aim)?.teammate : null; },
+    shoot() {
+      if (hasPuck()) releasePuck(match.player, aimPoint(), 838);
+    },
+    pass() {
+      if (hasPuck() && !match.shootout) tryPass(match.player, aim);
+    },
+    poke() {
+      if (match.faceoff || match.ended || match.shootout || hasPuck()) return;
+      const victim = nearestTo(attackers(1 - playerTeam), match.player);
+      if (victim) pokeAt(match.player, victim);
+    },
+  };
+}
+function nearestTo(skaters, target) {
+  let closest;
+  let distance = Infinity;
+  for (const skater of skaters) {
+    const approach = gap(skater, target);
+    if (approach >= distance) continue;
+    closest = skater;
+    distance = approach;
+  }
+  return closest;
 }
 
 function moveToward(skater, x, y, dt, speed) {
