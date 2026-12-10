@@ -371,16 +371,6 @@ h1:focus, h2:focus { outline: none; }
   to { transform: rotate(-.75deg); }
 }
 
-.diamond {
-  display: inline-block;
-  flex: none;
-  width: .48rem;
-  height: .48rem;
-  transform: rotate(45deg);
-  border: 1px solid currentColor;
-  color: var(--gold);
-}
-
 .lectern-scene {
   --stand-scale: .71;
   --spread-mid-x: 44%;
@@ -701,7 +691,14 @@ h1:focus, h2:focus { outline: none; }
   text-align: center;
 }
 
-.page-ornament { color: #805331; width: .62rem; height: .62rem; margin-bottom: clamp(.25rem, 1.7dvh, 1.15rem); }
+.contents-kishi {
+  display: block;
+  flex: none;
+  width: clamp(4.3rem, 13dvh, 6.25rem);
+  height: auto;
+  margin-bottom: clamp(.25rem, 1.1dvh, .7rem);
+  mix-blend-mode: multiply;
+}
 .page-border h1 { margin: 0 0 .45rem; font: 400 clamp(1.85rem, min(5.5vw, 8dvh), 4.1rem)/1 var(--serif); }
 .chapter-nav { display: grid; width: min(100%, 17rem); margin: 0 auto clamp(.15rem, 1.8dvh, 1.3rem); }
 .chapter-nav a {
@@ -1322,7 +1319,7 @@ h1:focus, h2:focus { outline: none; }
   .contents-content { padding: clamp(.38rem, 3vmin, 1.2rem); }
   .page-border { padding-block: .3rem; }
   .page-border h1 { font-size: clamp(1.55rem, 7.5dvh, 2.6rem); margin-bottom: .15em; }
-  .page-ornament { display: none; }
+  .contents-kishi { width: clamp(3.1rem, 12dvh, 4.15rem); }
   .chapter-nav a { min-height: 1.9rem; }
   .return-link { min-height: 1.9rem; }
 }
