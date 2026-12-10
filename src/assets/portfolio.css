@@ -943,6 +943,10 @@ h1:focus, h2:focus { outline: none; }
 }
 .race-project a { display: inline-block; margin-top: .55em; font-weight: 600; text-underline-offset: .2em; }
 .race-project-index { display: grid; gap: .2rem; }
+.project-race :is(.race-index-button, .race-project-index button) {
+  font-family: var(--serif);
+  font-weight: 400;
+}
 .race-project-index button { text-align: left; }
 
 .project-race .race-enter {
