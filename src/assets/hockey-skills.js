@@ -441,12 +441,14 @@ export function initializeHockeySkills(chapter, sound) {
   function playFrame(time) {
     const { match } = game;
     const playing = !readout.open && !leaving && document.hasFocus() && !document.hidden;
+    let pushing = false;
     if (lastTime !== undefined && playing) {
       let remaining = Math.min((time - lastTime) / 1000, .05);
       const directions = new Set([...keysDown].map(key => skateKeys[key]).concat([...pointers.values()]));
       const x = Number(directions.has("right")) - Number(directions.has("left"));
       const y = Number(directions.has("down")) - Number(directions.has("up"));
       const input = portrait.matches ? { x: y, y: -x } : { x, y };
+      pushing = Boolean(x || y);
       const turn = Number(keysDown.has("e")) - Number(keysDown.has("q"));
       if (turn) steerAim(turn * remaining * 2.35);
       while (remaining > 0) {
@@ -456,17 +458,9 @@ export function initializeHockeySkills(chapter, sound) {
       }
     }
     if (playing) {
-      let speed = 0;
-      let traffic = 0;
-      if (!match.faceoff && !match.ended) {
-        speed = match.player.active ? Math.min(1, Math.hypot(match.player.vx, match.player.vy) / 245) : 0;
-        for (const skater of match.skaters) {
-          if (!skater.active || skater === match.player) continue;
-          const distance = Math.hypot(skater.x - match.player.x, skater.y - match.player.y);
-          traffic += Math.max(0, 1 - distance / 182) * Math.hypot(skater.vx, skater.vy) / 510;
-        }
-      }
-      sound?.updateHockey(speed, Math.min(1, traffic));
+      const onIce = match.player.active && !match.faceoff && !match.ended;
+      const speed = onIce ? Math.min(1, Math.hypot(match.player.vx, match.player.vy) / 245) : 0;
+      sound?.updateHockey(speed, onIce && pushing);
     }
     lastTime = time;
     const nearby = game.nearby();

@@ -247,22 +247,28 @@ export function initializeSiteAudio() {
     prepare("crowd");
     const bus = gain(0);
     bus.gain.setTargetAtTime(1, context.currentTime, .035);
-    const bladeGain = gain(0, bus);
-    const blade = filter("bandpass", 2300, 1.1, bladeGain);
-    hockey = { bus, blade, bladeGain, sources: new Set(), last: {}, speed: 0, edge: 0 };
-    hockeySource(player(noiseBuffer(), blade, true), context.currentTime, 0, [blade, bladeGain]);
+    hockey = { bus, sources: new Set(), last: {}, pushing: false, lastStride: -Infinity };
   }
 
-  function updateHockey(speed, traffic) {
+  function updateHockey(speed, pushing) {
     if (!context || !enabled) return;
     if (!hockey) startHockey();
     const now = context.currentTime;
-    hockey.edge = Math.max(hockey.edge * .86, Math.abs(speed - hockey.speed));
-    hockey.speed = speed;
-    const stride = .74 + .26 * Math.sin(now * (12 + speed * 9));
-    const scrape = speed ** 1.15 * .125 * stride + Math.min(.11, hockey.edge * .5) + traffic * .055;
-    hockey.bladeGain.gain.setTargetAtTime(scrape, now, .04);
-    hockey.blade.frequency.setTargetAtTime(1680 + speed * 1900 - hockey.edge * 800, now, .065);
+    const sinceStride = now - hockey.lastStride;
+    const stride = pushing && speed > .24 && sinceStride > .51 - speed * .13;
+    const coast = !pushing && hockey.pushing && speed > .55 && sinceStride > .16;
+    hockey.pushing = pushing;
+    if (!stride && !coast) return;
+
+    const envelope = gain(0, hockey.bus);
+    const snow = filter("bandpass", coast ? 615 : 870, .62, envelope);
+    const puff = player(noiseBuffer(), snow);
+    const length = coast ? .175 : .12;
+    envelope.gain.setValueAtTime(.0001, now);
+    envelope.gain.linearRampToValueAtTime((coast ? .055 : .069) * speed, now + .027);
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + length);
+    hockeySource(puff, now, length + .012, [snow, envelope]);
+    hockey.lastStride = now;
   }
 
   function pauseHockey() {
