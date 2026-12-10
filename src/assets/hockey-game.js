@@ -1,8 +1,34 @@
 export const ICE = {
   width: 960, height: 540, left: 32, right: 928, top: 90, bottom: 510,
   centerX: 480, centerY: 300, corner: 58, goalLeft: 94, goalRight: 866,
-  blueLeft: 325, blueRight: 635, mouth: 42,
+  blueLeft: 325, blueRight: 635, mouth: 42, goalDepth: 26, goalCorner: 10, postRadius: 2, puckRadius: 4,
 };
+
+function goalCorner(y, startAngle) {
+  const radius = ICE.goalCorner;
+  return Array.from({ length: 5 }, (_, index) => {
+    const angle = startAngle + index * Math.PI / 8;
+    return [ICE.goalDepth - radius + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+  });
+}
+
+export const GOAL_FRAME = [
+  [0, -ICE.mouth],
+  ...goalCorner(-ICE.mouth + ICE.goalCorner, -Math.PI / 2),
+  ...goalCorner(ICE.mouth - ICE.goalCorner, 0),
+  [0, ICE.mouth],
+];
+
+const goalColliders = [[ICE.goalLeft, -1], [ICE.goalRight, 1]].map(([line, direction]) => {
+  const vertices = GOAL_FRAME.map(([depth, y]) => ({ x: line + depth * direction, y: ICE.centerY + y }));
+  const rails = vertices.slice(0, -1).map((start, index) => {
+    const end = vertices[index + 1];
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    return { start, length, tx: (end.x - start.x) / length, ty: (end.y - start.y) / length };
+  });
+  const back = line + ICE.goalDepth * direction;
+  return { vertices, rails, left: Math.min(line, back), right: Math.max(line, back) };
+});
 
 export const HOCKEY_TEAMS = [
   { name: "Montréal Canadiens", short: "MTL", jersey: "#a9243b", trim: "#284575", helmet: "#223957" },
@@ -14,6 +40,10 @@ const OVERTIME_TIME = 30;
 const MINOR_TIME = 8;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const stickPosition = skater => ({
+  x: skater.x + Math.cos(skater.facing) * 16,
+  y: skater.y + Math.sin(skater.facing) * 16,
+});
 const rinkCenter = { x: ICE.centerX, y: ICE.centerY };
 const lineup = [
   [448, 300], [365, 208], [365, 392], [245, 246], [245, 354], [102, 300],
@@ -411,6 +441,25 @@ export function createHockeyMatch(random = Math.random, onEvent) {
     return true;
   }
 
+  function clipPuckToFrame(previousX, previousY) {
+    const { puck } = match;
+    const contact = goalFrameContact(previousX, previousY, puck.x, puck.y);
+    if (contact) {
+      puck.x = previousX + (puck.x - previousX) * contact.fraction + contact.nx * .02;
+      puck.y = previousY + (puck.y - previousY) * contact.fraction + contact.ny * .02;
+    }
+    return contact;
+  }
+
+  function reboundFromFrame(contact) {
+    const { puck } = match;
+    const incoming = puck.vx * contact.nx + puck.vy * contact.ny;
+    puck.vx -= incoming * contact.nx * 1.72;
+    puck.vy -= incoming * contact.ny * 1.72;
+    puck.recipient = null;
+    if (incoming < -30) puckSound("boards", Math.min(1, -incoming / 620));
+  }
+
   function updatePuck(dt) {
     const { puck } = match;
     const previousX = puck.x;
@@ -424,19 +473,27 @@ export function createHockeyMatch(random = Math.random, onEvent) {
         if (checker) gainPuck(checker);
         if (match.faceoff) return;
       }
-      puck.x = puck.owner.x + Math.cos(puck.owner.facing) * 16;
-      puck.y = puck.owner.y + Math.sin(puck.owner.facing) * 16;
-      keepInside(puck, 4);
+      Object.assign(puck, stickPosition(puck.owner));
+      const dx = puck.x - previousX;
+      const dy = puck.y - previousY;
+      const contact = clipPuckToFrame(previousX, previousY);
+      if (contact) {
+        const rate = Math.min(1 / dt, 245 / Math.hypot(dx, dy));
+        Object.assign(puck, { owner: null, vx: dx * rate, vy: dy * rate, release: .18 });
+        reboundFromFrame(contact);
+      }
+      keepInside(puck, ICE.puckRadius);
       if (!match.shootout) checkOffside(previousX);
       return;
     }
 
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
+    const frameContact = clipPuckToFrame(previousX, previousY);
     const speed = Math.hypot(puck.vx, puck.vy);
     if (!match.shootout && checkOffside(previousX)) return;
     for (const goalie of goalies) {
-      if (!goalie.active || gap(goalie, puck) > 18 || puck.vx * direction(goalie.team) >= 0) continue;
+      if (frameContact || !goalie.active || gap(goalie, puck) > 18 || puck.vx * direction(goalie.team) >= 0) continue;
       match.icing = null;
       puckSound("stick", clamp(speed / 820, .2, .7));
       if (!match.shootout && speed < 330) {
@@ -454,8 +511,8 @@ export function createHockeyMatch(random = Math.random, onEvent) {
     for (const team of [0, 1]) {
       const line = attackingGoal(team);
       const attack = direction(team);
-      if ((previousX - line) * attack > 4 || (puck.x - line) * attack <= 4) continue;
-      const atLine = (line + attack * 4 - previousX) / (puck.x - previousX);
+      if ((previousX - line) * attack > ICE.puckRadius || (puck.x - line) * attack <= ICE.puckRadius) continue;
+      const atLine = (line + attack * ICE.puckRadius - previousX) / (puck.x - previousX);
       const y = previousY + (puck.y - previousY) * atLine;
       if (Math.abs(y - ICE.centerY) < ICE.mouth - 5) {
         scoreGoal(team);
@@ -471,9 +528,10 @@ export function createHockeyMatch(random = Math.random, onEvent) {
       }
     }
 
+    if (frameContact) reboundFromFrame(frameContact);
     const x = puck.x;
     const y = puck.y;
-    keepInside(puck, 4);
+    keepInside(puck, ICE.puckRadius);
     const contact = Math.hypot(puck.x - x, puck.y - y);
     if (contact > .001) {
       const nx = (puck.x - x) / contact;
@@ -491,8 +549,12 @@ export function createHockeyMatch(random = Math.random, onEvent) {
     puck.vy *= friction;
 
     if (match.shootout || puck.release > 0) return;
-    const pickup = nearestTo(outfield.filter(skater => skater.active &&
-      gap(skater, puck) < (skater === puck.recipient ? 30 : speed > 360 ? 13 : 22)), puck);
+    const pickup = nearestTo(outfield.filter(skater => {
+      const reach = skater === puck.recipient ? 30 : speed > 360 ? 13 : 22;
+      if (!skater.active || gap(skater, puck) >= reach) return false;
+      const stick = stickPosition(skater);
+      return !goalFrameContact(puck.x, puck.y, stick.x, stick.y);
+    }), puck);
     if (pickup) gainPuck(pickup);
   }
 
@@ -634,6 +696,49 @@ export function createHockeyMatch(random = Math.random, onEvent) {
     },
   };
 }
+
+function goalFrameContact(x, y, nextX, nextY) {
+  // Sweep the puck center against the frame padded by the puck’s radius.
+  const radius = ICE.puckRadius + ICE.postRadius;
+  const dx = nextX - x;
+  const dy = nextY - y;
+  const travelSquared = dx * dx + dy * dy;
+  if (!travelSquared || Math.min(y, nextY) > ICE.centerY + ICE.mouth + radius
+    || Math.max(y, nextY) < ICE.centerY - ICE.mouth - radius) return null;
+
+  let contact = null;
+  let earliest = 1;
+  for (const goal of goalColliders) {
+    if (Math.min(x, nextX) > goal.right + radius || Math.max(x, nextX) < goal.left - radius) continue;
+    for (const { start, length, tx, ty } of goal.rails) {
+      const distance = (y - start.y) * tx - (x - start.x) * ty;
+      const approach = dy * tx - dx * ty;
+      const side = Math.sign(distance);
+      if (side * approach >= 0) continue;
+      const fraction = (side * radius - distance) / approach;
+      if (fraction < 0 || fraction > earliest) continue;
+      const along = (x + dx * fraction - start.x) * tx + (y + dy * fraction - start.y) * ty;
+      if (along < 0 || along > length) continue;
+      earliest = fraction;
+      contact = { fraction, nx: -ty * side, ny: tx * side };
+    }
+    for (const vertex of goal.vertices) {
+      const offsetX = x - vertex.x;
+      const offsetY = y - vertex.y;
+      const approach = offsetX * dx + offsetY * dy;
+      if (approach >= 0) continue;
+      const distance = offsetX * offsetX + offsetY * offsetY - radius * radius;
+      const discriminant = approach * approach - travelSquared * distance;
+      if (discriminant < 0) continue;
+      const fraction = (-approach - Math.sqrt(discriminant)) / travelSquared;
+      if (fraction < 0 || fraction > earliest) continue;
+      earliest = fraction;
+      contact = { fraction, nx: (offsetX + dx * fraction) / radius, ny: (offsetY + dy * fraction) / radius };
+    }
+  }
+  return contact;
+}
+
 function nearestTo(skaters, target) {
   let closest;
   let distance = Infinity;

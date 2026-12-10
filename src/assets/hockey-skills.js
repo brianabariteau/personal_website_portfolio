@@ -1,4 +1,4 @@
-import { ICE, HOCKEY_TEAMS, createHockeyMatch } from "./hockey-game.js";
+import { ICE, GOAL_FRAME, HOCKEY_TEAMS, createHockeyMatch } from "./hockey-game.js";
 
 const skateKeys = {
   arrowup: "up", w: "up", arrowleft: "left", a: "left",
@@ -142,11 +142,14 @@ function paintRink(ctx) {
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
-    ctx.roundRect(-26, -mouth, 26, mouth * 2, [10, 1, 1, 10]);
+    ctx.moveTo(0, -mouth);
+    for (const [depth, y] of GOAL_FRAME.slice(1)) ctx.lineTo(-depth, y);
     ctx.fillStyle = "#6c89914a";
     ctx.fill();
     ctx.strokeStyle = "#9a3745";
-    ctx.lineWidth = 4;
+    ctx.lineWidth = ICE.postRadius * 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.stroke();
     ctx.beginPath();
     for (let y = -mouth + 8; y < mouth; y += 8) {
