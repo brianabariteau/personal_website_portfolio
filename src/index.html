@@ -208,8 +208,34 @@
               <p>This page is for work experience, volunteering, community involvement, and hackathon highlights.</p>
             </section>
             <section class="paper-content chapter" data-book-page="skills" aria-labelledby="skills">
-              <header class="chapter-heading"><h2 id="skills" tabindex="-1">Skills</h2></header>
-              <p>This page is for the languages, tools, and techniques behind my work.</p>
+              <header class="chapter-heading hockey-heading">
+                <h2 id="skills" tabindex="-1">Skills</h2>
+                <p>Bell Centre · Montréal</p>
+              </header>
+              <div class="hockey-launch" data-hockey-launch hidden>
+                <button class="hockey-entry" type="button" data-hockey-enter aria-haspopup="dialog">
+                  <canvas width="960" height="540" aria-hidden="true"></canvas>
+                  <span>Step onto the ice</span>
+                </button>
+                <button class="hockey-list-link" type="button" data-hockey-list aria-haspopup="dialog">Skills list</button>
+              </div>
+              <dl class="hockey-catalog" data-hockey-catalog>
+                <div><dt>JavaScript</dt><dd>I used JavaScript to build the controls, rules, and scoring for MythoBattle.</dd></div>
+                <div><dt>HTML</dt><dd>I structured the screens and controls for my browser-based fighting game.</dd></div>
+                <div><dt>CSS</dt><dd>I styled MythoBattle’s interface and made changes in the game visible to players.</dd></div>
+                <div><dt>Interface design</dt><dd>I planned how players would make selections and see the results of a match.</dd></div>
+                <div><dt>Gameplay design</dt><dd>I took MythoBattle from a concept to a playable game with rules, controls, and scoring.</dd></div>
+                <div><dt>Testing and debugging</dt><dd>I tested and debugged MythoBattle as I worked toward a playable version.</dd></div>
+                <div><dt>Iterating on feedback</dt><dd>I used player feedback to refine MythoBattle after the first playable version.</dd></div>
+                <div><dt>Game programming</dt><dd>My Computer Science Technology coursework includes game programming, alongside my browser-game project.</dd></div>
+                <div><dt>Web applications</dt><dd>I study web application development in my Computer Science Technology program at John Abbott College.</dd></div>
+                <div><dt>Databases</dt><dd>Databases are part of my coursework at John Abbott College.</dd></div>
+                <div><dt>Networking</dt><dd>Networking is part of the practical technical training in my program.</dd></div>
+                <div><dt>Operating systems</dt><dd>I study operating systems as part of my Computer Science Technology program.</dd></div>
+                <div><dt>Security fundamentals</dt><dd>My program includes coursework in computer security.</dd></div>
+                <div><dt>Technical support</dt><dd>Technical support is part of my practical training at John Abbott College.</dd></div>
+                <div><dt>Software development</dt><dd>My program pairs software development with practical work across several areas of computing.</dd></div>
+              </dl>
             </section>
             <section class="paper-content chapter" data-book-page="education" aria-labelledby="education">
               <header class="chapter-heading"><h2 id="education" tabindex="-1">Education</h2></header>
@@ -235,5 +261,47 @@
       </div>
     </main>
     <dialog class="race-immersive" aria-label="Circuit Gilles-Villeneuve race"></dialog>
+    <dialog class="hockey-dialog" data-hockey-dialog aria-label="Hockey at the Bell Centre">
+      <div class="hockey-game">
+        <header class="hockey-hud">
+          <div class="hockey-team" data-hockey-team></div>
+          <div class="hockey-scoreboard" role="group" aria-label="Score and time">
+            <span class="hockey-home">MTL <b data-hockey-home>0</b></span>
+            <span data-hockey-clock>2:00</span>
+            <span class="hockey-away"><b data-hockey-away>0</b> SJS</span>
+          </div>
+          <div class="hockey-navigation">
+            <button type="button" data-hockey-list aria-haspopup="dialog">Skills list</button>
+            <button type="button" data-hockey-exit>Back to book</button>
+          </div>
+        </header>
+        <div class="hockey-arena">
+          <canvas data-hockey-live width="960" height="540" tabindex="0" aria-label="Playable Bell Centre ice rink" aria-describedby="hockey-keys"></canvas>
+          <p class="hockey-match-note" data-hockey-note role="status" hidden></p>
+        </div>
+        <div class="hockey-control-bar">
+          <div class="hockey-dpad" role="group" aria-label="Skate">
+            <button type="button" data-hockey-direction="up" aria-label="Skate up">↑</button>
+            <button type="button" data-hockey-direction="left" aria-label="Skate left">←</button>
+            <button type="button" data-hockey-direction="down" aria-label="Skate down">↓</button>
+            <button type="button" data-hockey-direction="right" aria-label="Skate right">→</button>
+          </div>
+          <div class="hockey-actions">
+            <button type="button" data-hockey-interact disabled>Read skill</button>
+            <button type="button" data-hockey-pass>Pass</button>
+            <button type="button" data-hockey-shoot>Shoot</button>
+            <button type="button" data-hockey-replay hidden>Play again</button>
+          </div>
+          <p id="hockey-keys">Arrows or WASD skate · Space shoots · X passes · Enter reads a nearby skill</p>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="hockey-skill-dialog" data-hockey-skill-dialog aria-labelledby="hockey-skill-title">
+      <header>
+        <h2 id="hockey-skill-title" tabindex="-1"></h2>
+        <button type="button" data-hockey-skill-close aria-label="Close skills">×</button>
+      </header>
+      <div data-hockey-skill-content></div>
+    </dialog>
   </body>
 </html>

@@ -1,4 +1,5 @@
 import { initializeProjectRace } from "./project-race.js";
+import { initializeHockeySkills } from "./hockey-skills.js";
 import { initializeSiteAudio } from "./site-audio.js";
 
 const entrance = document.querySelector(".entrance");
@@ -23,6 +24,7 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const singlePage = matchMedia("(max-width: 640px)");
 const siteAudio = initializeSiteAudio();
 const projectRace = initializeProjectRace(portfolio.querySelector("[data-project-race]"), siteAudio);
+const hockeySkills = initializeHockeySkills(portfolio.querySelector('[data-book-page="skills"]'), siteAudio);
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
 const introduction = pages[0];
@@ -51,6 +53,7 @@ function showLibrary(focus = false) {
   resetOpening();
   cancelReadingTurn();
   projectRace?.setActive(false);
+  hockeySkills?.setActive(false);
   entrance.hidden = false;
   portfolio.hidden = true;
   if (focus) {
@@ -79,6 +82,7 @@ function displayPage(index, focus) {
   contents.hidden = index !== 0;
   arrangeSpread();
   projectRace?.setActive(activePage.dataset.bookPage === "projects");
+  hockeySkills?.setActive(activePage.dataset.bookPage === "skills");
   previous.disabled = contentsButton.disabled = index === 0;
   next.disabled = index === pages.length - 1;
   pageCount.textContent = `Page ${index + 1} of ${pages.length}`;
@@ -162,6 +166,7 @@ pageControls.hidden = false;
 
 window.addEventListener("keydown", (event) => {
   if (portfolio.hidden || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (document.querySelector("dialog[open]")) return;
   if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
   const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (!direction) return;
@@ -171,7 +176,7 @@ window.addEventListener("keydown", (event) => {
 
 bookPages.addEventListener("pointerdown", (event) => {
   if (turn || drag || !event.isPrimary || !shouldIntercept(event)) return;
-  if (event.target.closest("[data-project-race], button, input, textarea, select, [contenteditable]")) return;
+  if (event.target.closest("[data-project-race], [data-hockey-launch], button, input, textarea, select, [contenteditable]")) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width: leafWidth(), progress: 0 };
 });
 
@@ -248,6 +253,7 @@ function previewPage(index, leftFace = false) {
   content.removeAttribute("aria-labelledby");
   for (const element of content.querySelectorAll("[id]")) element.removeAttribute("id");
   projectRace?.preparePreview(content);
+  hockeySkills?.preparePreview(content);
   panel.append(content);
   return panel;
 }

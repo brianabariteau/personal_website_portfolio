@@ -815,6 +815,230 @@ h1:focus, h2:focus { outline: none; }
 }
 .project-fallback ul { margin: 0; padding-inline-start: 1.2rem; }
 
+.hockey-heading p { color: #6a4730; font-size: clamp(.8rem, 1.7vw, 1.1rem); }
+.hockey-launch {
+  display: grid;
+  justify-self: center;
+  justify-items: center;
+  gap: clamp(.3rem, 1.6dvh, .9rem);
+  width: min(100%, max(9rem, calc((100dvh - 10rem) * 1.78)));
+  margin-block-start: .3rem;
+}
+.hockey-entry {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid #8b643d;
+  border-radius: 5px;
+  background: #162230;
+  box-shadow: 0 3px 12px #4d281b55;
+  cursor: pointer;
+}
+.hockey-entry :is(canvas, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.hockey-entry span {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  max-width: 93%;
+  padding: .4em .9em;
+  transform: translateX(-50%);
+  border: 1px solid #c8a571;
+  border-radius: 2px;
+  color: #fff1cf;
+  background: #182333f4;
+  font: clamp(.85rem, 2.1vw, 1.2rem)/1.1 var(--serif);
+  white-space: nowrap;
+}
+.hockey-entry:hover span { background: #283e55; }
+.hockey-list-link {
+  min-height: 30px;
+  padding: .22rem .65rem;
+  border: 0;
+  color: #643b29;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.hockey-catalog { max-height: min(50dvh, 33rem); margin-block: .3rem 0; overflow: auto; }
+.hockey-catalog div + div { margin-block-start: .55rem; }
+.hockey-catalog dt { font-weight: 600; }
+.hockey-catalog dd { margin: 0; }
+
+.hockey-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: #f3f2eb;
+  font: .9rem/1.3 var(--sans);
+}
+.hockey-dialog::backdrop { background: #080d18ba; }
+.hockey-game {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  transform-origin: top left;
+  background: #101823;
+}
+.hockey-hud, .hockey-control-bar {
+  display: grid;
+  align-items: center;
+  gap: clamp(.45rem, 2vw, 1.4rem);
+  padding: clamp(.4rem, 1.3dvh, .85rem) clamp(.5rem, 2vw, 1.55rem);
+  background: #182332;
+}
+.hockey-hud {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  border-bottom: 1px solid #3e5061;
+}
+.hockey-team { padding-inline-start: .6em; border-inline-start: .25em solid #e06072; }
+.hockey-team[data-team="1"] { border-color: #38c9b7; }
+.hockey-scoreboard {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #6d7680;
+  border-radius: 4px;
+  background: #0a111a;
+  font-size: clamp(.71rem, 2.6vw, 1rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hockey-scoreboard span { padding: .35em .65em; }
+.hockey-scoreboard b { padding-inline: .25em; color: #fff; font-size: 1.14em; }
+.hockey-home { background: #8c2035; }
+.hockey-away { background: #02615e; }
+.hockey-navigation, .hockey-actions, .hockey-dpad { display: flex; align-items: center; gap: .3rem; }
+.hockey-navigation { justify-content: end; }
+.hockey-dialog button {
+  min-height: 36px;
+  padding: .25em .6em;
+  border: 1px solid #607189;
+  border-radius: 4px;
+  color: #f3f2eb;
+  background: #26374b;
+  font: inherit;
+  cursor: pointer;
+}
+.hockey-dialog button:disabled { opacity: .65; cursor: default; }
+.hockey-dialog button:hover:not(:disabled) { background: #374f68; }
+.hockey-dialog button:focus-visible, .hockey-arena canvas:focus-visible {
+  outline: 2px solid #f1bb5b;
+  outline-offset: -2px;
+}
+.hockey-arena { position: relative; min-height: 0; }
+.hockey-arena canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hockey-match-note {
+  position: absolute;
+  z-index: 1;
+  bottom: .55rem;
+  left: 50%;
+  max-width: 90%;
+  width: max-content;
+  margin: 0;
+  padding: .37em .7em;
+  transform: translateX(-50%);
+  border: 1px solid #dab26e;
+  border-radius: 4px;
+  color: #ffedc4;
+  background: #152030f5;
+  pointer-events: none;
+}
+.hockey-control-bar {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  border-top: 1px solid #3e5061;
+}
+.hockey-dpad { touch-action: none; }
+.hockey-dpad button { min-width: 36px; }
+.hockey-actions { flex-wrap: wrap; }
+.hockey-actions [data-hockey-interact]:enabled {
+  border-color: #edc479;
+  color: #1e2530;
+  background: #f0c274;
+}
+.hockey-control-bar p { justify-self: end; margin: 0; color: #d1d9df; text-align: right; }
+
+.hockey-skill-dialog {
+  width: min(32rem, calc(100% - 1.5rem));
+  max-height: 85dvh;
+  padding: clamp(.75rem, 3vw, 1.6rem);
+  border: 2px solid #9b7049;
+  border-radius: 5px;
+  color: #4c2920;
+  background: #f3e3bc;
+  box-shadow: 0 12px 48px #10080580;
+  font: 1.07rem/1.35 var(--serif);
+}
+.hockey-skill-dialog::backdrop { background: #111a29b0; }
+.hockey-skill-dialog header { display: flex; justify-content: space-between; align-items: start; gap: .6rem; }
+.hockey-skill-dialog h2 { margin: 0; font: 400 clamp(1.45rem, 4vw, 2rem)/1.15 var(--serif); }
+.hockey-skill-dialog h2:focus { outline: none; }
+.hockey-skill-dialog p { margin: .75rem 0; }
+.hockey-skill-dialog button {
+  min-height: 37px;
+  padding: .25rem .55rem;
+  border: 1px solid #a57f56;
+  border-radius: 3px;
+  color: #4c2920;
+  background: #f8edce;
+  font: inherit;
+  cursor: pointer;
+}
+.hockey-skill-dialog button:hover { background: #fff4d8; }
+.hockey-skill-dialog header button { min-width: 37px; line-height: 1; }
+.hockey-skill-dialog ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .38rem;
+  margin: .8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hockey-skill-dialog li button { width: 100%; text-align: start; }
+
+@media (max-width: 760px) {
+  .hockey-control-bar { grid-template-columns: auto minmax(0, 1fr); gap: .35rem .65rem; }
+  .hockey-control-bar p { grid-column: 1 / -1; justify-self: center; text-align: center; font-size: .74rem; }
+  .hockey-actions { justify-content: end; }
+}
+@media (max-width: 640px) {
+  .reading-page [data-book-page="skills"] { padding-block: clamp(.3rem, 2dvh, 1.2rem); }
+  .hockey-launch { width: min(100%, max(7rem, calc((100dvh - 18rem) * 1.78))); }
+  .hockey-hud { grid-template-columns: auto minmax(0, 1fr); gap: .36rem .55rem; }
+  .hockey-team { grid-column: 1 / -1; font-size: .8rem; }
+  .hockey-scoreboard { justify-self: start; }
+  .hockey-dialog button { font-size: .78rem; }
+}
+@media (max-width: 360px) {
+  .hockey-navigation button { padding-inline: .3em; }
+  .hockey-dpad button { min-width: 30px; padding-inline: .2em; }
+  .hockey-actions { gap: .2rem; }
+  .hockey-skill-dialog ul { grid-template-columns: 1fr; }
+}
+
 .project-race {
   position: relative;
   cursor: auto;
