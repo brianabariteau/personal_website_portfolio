@@ -1,3 +1,27 @@
+@font-face {
+  font-family: "IM Fell English";
+  src: url("./fonts/im-fell-english.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("./fonts/im-fell-english-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("./fonts/eb-garamond.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --library: #18110d;
@@ -6,7 +30,8 @@
   --paper: #ead3a3;
   --paper-texture: url("./antique-paper.webp");
   --ink: #3c251c;
-  --serif: "Cormorant Garamond", Georgia, serif;
+  --serif: "IM Fell English", Georgia, serif;
+  --book-text: "EB Garamond", Georgia, serif;
   --sans: "DM Sans", system-ui, sans-serif;
 }
 
@@ -655,6 +680,8 @@ h1:focus, h2:focus { outline: none; }
 .paper-page {
   min-width: 0;
   min-height: 0;
+  font-family: var(--book-text);
+  font-size: clamp(.96rem, 2.55dvh, 1.16rem);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   background-color: var(--paper);
@@ -683,14 +710,14 @@ h1:focus, h2:focus { outline: none; }
 }
 
 .page-ornament { color: #805331; width: .62rem; height: .62rem; margin-bottom: clamp(.25rem, 1.7dvh, 1.15rem); }
-.page-border h1 { margin: 0 0 .45rem; font: 600 clamp(1.85rem, min(5.5vw, 8dvh), 4.1rem)/1 var(--serif); }
+.page-border h1 { margin: 0 0 .45rem; font: 400 clamp(1.85rem, min(5.5vw, 8dvh), 4.1rem)/1 var(--serif); }
 .chapter-nav { display: grid; width: min(100%, 17rem); margin: 0 auto clamp(.15rem, 1.8dvh, 1.3rem); }
 .chapter-nav a {
   display: grid;
   align-content: center;
   min-height: clamp(1.9rem, 5.6dvh, 3.2rem);
   border-bottom: 1px solid #a97b5359;
-  font: 600 clamp(1.15rem, 2.3vw, 1.7rem)/1.1 var(--serif);
+  font: 400 clamp(1.15rem, 2.3vw, 1.7rem)/1.1 var(--serif);
   text-decoration: none;
 }
 .chapter-nav a:hover {
@@ -699,7 +726,7 @@ h1:focus, h2:focus { outline: none; }
   text-underline-offset: .27em;
 }
 .return-link { display: inline-grid; align-content: center; min-height: 38px; color: #614333; font-size: .85rem; text-underline-offset: 4px; }
-.contents-gesture, .portfolio:not([data-current-page]) .page-intro p:last-child { display: none; }
+.contents-gesture, .portfolio:not([data-current-page]) .page-gesture { display: none; }
 .chapter-title {
   display: grid;
   place-items: center;
@@ -727,6 +754,7 @@ h1:focus, h2:focus { outline: none; }
 .page-kicker {
   margin: 0 0 .3rem;
   color: #755237;
+  font-family: var(--sans);
   font-size: .75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -735,11 +763,34 @@ h1:focus, h2:focus { outline: none; }
 .page-intro h2, .chapter-heading h2 {
   margin: 0 0 .28em;
   color: #4c2920;
-  font: 600 clamp(2.2rem, min(5.8vw, 10dvh), 5.1rem)/.95 var(--serif);
-  letter-spacing: -.045em;
+  font: 400 clamp(2.2rem, min(5.8vw, 10dvh), 5.1rem)/1 var(--serif);
+  letter-spacing: -.025em;
 }
 .page-intro h2 { font-size: clamp(2.45rem, min(7.5vw, 12dvh), 7rem); }
-.page-intro p:last-child, .chapter p { margin: 0; max-width: 50ch; }
+.page-intro em { white-space: nowrap; }
+.page-gesture { margin: .55rem 0 0; color: #654632; }
+.chapter p { margin: 0; max-width: 50ch; }
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  gap: 0 clamp(.85rem, 2vw, 1.5rem);
+  padding-top: .2rem;
+  border-top: 1px solid #a1785475;
+  color: #643b29;
+}
+.profile-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  min-height: 30px;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+  white-space: nowrap;
+}
+.profile-links a:hover { color: #873b25; }
+.profile-links span { font: .68em var(--sans); }
 .chapter-heading h2::after {
   content: "";
   display: block;
@@ -889,6 +940,7 @@ h1:focus, h2:focus { outline: none; }
   margin: 0 0 .2em;
   line-height: 1;
   font-family: var(--serif);
+  font-weight: 400;
   font-size: clamp(1.3rem, 4.7vw, 2.4rem);
 }
 .race-card h3:focus { outline: none; }
@@ -918,7 +970,7 @@ h1:focus, h2:focus { outline: none; }
   color: #4c2d1e;
   background: radial-gradient(ellipse at 45% 10%, #fff6d9, #f6cf82);
   box-shadow: 0 0 1rem #ffd071ad, 0 0 1.8rem #eeb95a58;
-  font: 600 clamp(.8rem, 2vw, 1.17rem)/1.05 var(--serif);
+  font: 400 clamp(.8rem, 2vw, 1.17rem)/1.05 var(--serif);
   animation: invitation-float 3.6s ease-in-out infinite;
 }
 .race-invitation::before, .race-invitation::after {
@@ -1241,6 +1293,12 @@ h1:focus, h2:focus { outline: none; }
     font-size: clamp(1.35rem, min(7vw, 6.5dvh), 2.7rem);
   }
   .contents-content .page-intro p { display: none; }
+  .contents-content .profile-links {
+    justify-content: center;
+    margin: .14rem auto 0;
+    padding-top: 0;
+    border-top: 0;
+  }
   .chapter-nav { max-width: 22rem; }
   .chapter-nav a { min-height: clamp(2rem, 7dvh, 3.5rem); font-size: 1.35rem; }
   .portfolio[data-current-page] .contents-gesture {
