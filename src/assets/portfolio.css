@@ -821,13 +821,12 @@ h1:focus, h2:focus { outline: none; }
   justify-self: center;
   justify-items: center;
   gap: clamp(.3rem, 1.6dvh, .9rem);
-  width: min(100%, max(9rem, calc((100dvh - 10rem) * 1.78)));
-  margin-block-start: .3rem;
+  width: min(100%, max(9rem, calc((100dvh - 12.85rem) * 1.78)));
+  margin-block-start: 2.85rem;
 }
 .hockey-entry {
   position: relative;
   width: 100%;
-  overflow: hidden;
   padding: 0;
   border: 2px solid #8b643d;
   border-radius: 5px;
@@ -840,22 +839,8 @@ h1:focus, h2:focus { outline: none; }
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  border-radius: 3px;
 }
-.hockey-entry span {
-  position: absolute;
-  bottom: 8%;
-  left: 50%;
-  max-width: 93%;
-  padding: .4em .9em;
-  transform: translateX(-50%);
-  border: 1px solid #c8a571;
-  border-radius: 2px;
-  color: #fff1cf;
-  background: #182333f4;
-  font: clamp(.85rem, 2.1vw, 1.2rem)/1.1 var(--serif);
-  white-space: nowrap;
-}
-.hockey-entry:hover span { background: #283e55; }
 .hockey-list-link {
   min-height: 30px;
   padding: .22rem .65rem;
@@ -1026,7 +1011,7 @@ h1:focus, h2:focus { outline: none; }
 }
 @media (max-width: 640px) {
   .reading-page [data-book-page="skills"] { padding-block: clamp(.3rem, 2dvh, 1.2rem); }
-  .hockey-launch { width: min(100%, max(7rem, calc((100dvh - 18rem) * 1.78))); }
+  .hockey-launch { width: min(100%, max(7rem, calc((100dvh - 20.85rem) * 1.78))); }
   .hockey-hud { grid-template-columns: auto minmax(0, 1fr); gap: .36rem .55rem; }
   .hockey-team { grid-column: 1 / -1; font-size: .8rem; }
   .hockey-scoreboard { justify-self: start; }
@@ -1180,7 +1165,7 @@ h1:focus, h2:focus { outline: none; }
 }
 .project-race .race-enter:hover { background: #fcd88b12; }
 .project-race .race-enter:focus-visible { outline-color: #ffd989; outline-offset: -3px; }
-.race-invitation {
+.game-invitation {
   position: absolute;
   bottom: calc(100% + .8rem);
   right: clamp(.45rem, 3%, 1rem);
@@ -1191,17 +1176,18 @@ h1:focus, h2:focus { outline: none; }
   background: radial-gradient(ellipse at 45% 10%, #fff6d9, #f6cf82);
   box-shadow: 0 0 1rem #ffd071ad, 0 0 1.8rem #eeb95a58;
   font: 400 clamp(.8rem, 2vw, 1.17rem)/1.05 var(--serif);
+  white-space: nowrap;
   animation: invitation-float 3.6s ease-in-out infinite;
 }
-.race-invitation::before, .race-invitation::after {
+.game-invitation::before, .game-invitation::after {
   content: "";
   position: absolute;
   border-radius: 50%;
   background: #ffe4a4;
   box-shadow: 0 0 .4rem #ffce75;
 }
-.race-invitation::before { width: .35em; height: .35em; right: 1.1em; bottom: -.52em; }
-.race-invitation::after { width: .21em; height: .21em; right: .89em; bottom: -.67em; }
+.game-invitation::before { width: .35em; height: .35em; right: 1.1em; bottom: -.52em; }
+.game-invitation::after { width: .21em; height: .21em; right: .89em; bottom: -.67em; }
 @keyframes invitation-float { 50% { transform: translateY(-3px); } }
 .reading-page .project-race { padding-top: clamp(2.65rem, 6dvh, 3.5rem); }
 .reading-page .race-window { overflow: visible; }
