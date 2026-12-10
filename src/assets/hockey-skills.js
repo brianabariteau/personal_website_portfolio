@@ -409,6 +409,7 @@ export function initializeHockeySkills(chapter, sound) {
     keysDown.clear();
     pointers.clear();
     lastTime = undefined;
+    sound?.pauseHockey();
   }
 
   function resizeIce() {
@@ -439,7 +440,8 @@ export function initializeHockeySkills(chapter, sound) {
 
   function playFrame(time) {
     const { match } = game;
-    if (lastTime !== undefined && !readout.open && !leaving && document.hasFocus() && !document.hidden) {
+    const playing = !readout.open && !leaving && document.hasFocus() && !document.hidden;
+    if (lastTime !== undefined && playing) {
       let remaining = Math.min((time - lastTime) / 1000, .05);
       const directions = new Set([...keysDown].map(key => skateKeys[key]).concat([...pointers.values()]));
       const x = Number(directions.has("right")) - Number(directions.has("left"));
@@ -452,6 +454,19 @@ export function initializeHockeySkills(chapter, sound) {
         game.tick(step, input);
         remaining -= step;
       }
+    }
+    if (playing) {
+      let speed = 0;
+      let traffic = 0;
+      if (!match.faceoff && !match.ended) {
+        speed = match.player.active ? Math.min(1, Math.hypot(match.player.vx, match.player.vy) / 245) : 0;
+        for (const skater of match.skaters) {
+          if (!skater.active || skater === match.player) continue;
+          const distance = Math.hypot(skater.x - match.player.x, skater.y - match.player.y);
+          traffic += Math.max(0, 1 - distance / 182) * Math.hypot(skater.vx, skater.vy) / 510;
+        }
+      }
+      sound?.updateHockey(speed, Math.min(1, traffic));
     }
     lastTime = time;
     const nearby = game.nearby();
@@ -488,7 +503,10 @@ export function initializeHockeySkills(chapter, sound) {
 
   function startMatch(randomizeTeam = true) {
     const teamChoice = randomizeTeam ? Math.random : () => game.match.playerTeam;
-    game = createHockeyMatch(teamChoice);
+    game = createHockeyMatch(teamChoice, event => {
+      if (portrait.matches) event.pan = 0;
+      sound?.hockeyEvent(event);
+    });
     team.textContent = `You’re playing for the ${HOCKEY_TEAMS[game.match.playerTeam].name}`;
     team.dataset.team = game.match.playerTeam;
     fixedAim = false;

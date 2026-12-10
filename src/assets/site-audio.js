@@ -17,6 +17,8 @@ export function initializeSiteAudio() {
   let race;
   let raceState;
   let raceStop;
+  let hockey;
+  let hornWave;
   const samples = new Map();
 
   try { enabled = localStorage.getItem(SOUND_SETTINGS_KEY) !== "off"; } catch {}
@@ -229,6 +231,144 @@ export function initializeSiteAudio() {
     }, 265);
   }
 
+  function hockeySource(source, at, duration, nodes = []) {
+    const scene = hockey;
+    scene.sources.add(source);
+    source.onended = () => {
+      scene.sources.delete(source);
+      source.disconnect();
+      for (const node of nodes) node.disconnect();
+    };
+    source.start(at);
+    if (duration) source.stop(at + duration);
+  }
+
+  function startHockey() {
+    prepare("crowd");
+    const bus = gain(0);
+    bus.gain.setTargetAtTime(1, context.currentTime, .035);
+    const bladeGain = gain(0, bus);
+    const blade = filter("bandpass", 2300, 1.1, bladeGain);
+    hockey = { bus, blade, bladeGain, sources: new Set(), last: {}, speed: 0, edge: 0 };
+    hockeySource(player(noiseBuffer(), blade, true), context.currentTime, 0, [blade, bladeGain]);
+  }
+
+  function updateHockey(speed, traffic) {
+    if (!context || !enabled) return;
+    if (!hockey) startHockey();
+    const now = context.currentTime;
+    hockey.edge = Math.max(hockey.edge * .86, Math.abs(speed - hockey.speed));
+    hockey.speed = speed;
+    const stride = .74 + .26 * Math.sin(now * (12 + speed * 9));
+    const scrape = speed ** 1.15 * .125 * stride + Math.min(.11, hockey.edge * .5) + traffic * .055;
+    hockey.bladeGain.gain.setTargetAtTime(scrape, now, .04);
+    hockey.blade.frequency.setTargetAtTime(1680 + speed * 1900 - hockey.edge * 800, now, .065);
+  }
+
+  function pauseHockey() {
+    if (!hockey) return;
+    const scene = hockey;
+    hockey = undefined;
+    const now = context.currentTime;
+    scene.bus.gain.setTargetAtTime(0, now, .018);
+    for (const source of scene.sources) source.stop(now + .095);
+    setTimeout(() => scene.bus.disconnect(), 125);
+  }
+
+  function puckImpact(event, now) {
+    const boards = event.type === "boards";
+    const force = .25 + event.strength * .75;
+    const pan = context.createStereoPanner?.();
+    if (pan) {
+      pan.pan.value = event.pan * .62;
+      pan.connect(hockey.bus);
+    }
+    const envelope = gain(0, pan ?? hockey.bus);
+    const body = filter("bandpass", boards ? 550 : 2440, .85, envelope);
+    const duration = boards ? .16 : .075;
+    envelope.gain.setValueAtTime(.0001, now);
+    envelope.gain.linearRampToValueAtTime((boards ? .5 : .62) * force, now + .003);
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    const transient = player(noiseBuffer(), body);
+    const thud = context.createOscillator();
+    thud.type = boards ? "triangle" : "sine";
+    thud.frequency.setValueAtTime(boards ? 157 : 686, now);
+    thud.frequency.exponentialRampToValueAtTime(boards ? 88 : 420, now + .037);
+    const resonance = gain(boards ? .29 : .13, envelope);
+    thud.connect(resonance);
+    hockeySource(thud, now, duration, [resonance]);
+    hockeySource(transient, now, duration + .018, pan ? [body, envelope, pan] : [body, envelope]);
+  }
+
+  function refereeWhistle(now) {
+    const envelope = gain(0, hockey.bus);
+    const whistle = context.createOscillator();
+    whistle.type = "triangle";
+    whistle.frequency.setValueAtTime(2570, now);
+    whistle.frequency.linearRampToValueAtTime(2910, now + .045);
+    whistle.frequency.linearRampToValueAtTime(2690, now + .27);
+    whistle.connect(envelope);
+    envelope.gain.setValueAtTime(.0001, now);
+    envelope.gain.linearRampToValueAtTime(.095, now + .022);
+    for (let pulse = 1; pulse <= 12; pulse++) {
+      envelope.gain.linearRampToValueAtTime(pulse % 2 ? .055 : .094, now + .022 + pulse * .017);
+    }
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + .31);
+    hockeySource(whistle, now, .34, [envelope]);
+  }
+
+  function goalCelebration(team, now) {
+    const home = team === 0;
+    const crowd = gain(0, hockey.bus);
+    const sample = samples.get("crowd")?.buffer;
+    const stands = filter("lowpass", sample ? 5200 : 850, .66, crowd);
+    crowd.gain.setValueAtTime(.0001, now);
+    crowd.gain.linearRampToValueAtTime(sample ? (home ? .55 : .32) : .21, now + .28);
+    crowd.gain.exponentialRampToValueAtTime(.0001, now + 4.1);
+    hockeySource(player(sample ?? noiseBuffer(), stands, true), now, 4.15, [stands, crowd]);
+
+    hornWave ??= context.createPeriodicWave(
+      new Float32Array([0, 1, .66, .34, .29, .19, .12, .09, .08]),
+      new Float32Array([0, 0, .1, 0, -.1, 0, .06, 0, .035]),
+    );
+    // The Bell Centre Airchime K3L has three bells, with 380 Hz dominating.
+    const notes = home ? [[311, .22], [380, 1], [470, .38]] : [[168, 1], [221, .55]];
+    const start = now + .24;
+    const duration = home ? 2.85 : 1.34;
+    const envelope = gain(0, hockey.bus);
+    const mouth = filter("lowpass", 2560, .7, envelope);
+    envelope.gain.setValueAtTime(.0001, start);
+    envelope.gain.linearRampToValueAtTime(home ? .245 : .195, start + .14);
+    if (!home) {
+      envelope.gain.exponentialRampToValueAtTime(.003, start + .48);
+      envelope.gain.linearRampToValueAtTime(.195, start + .63);
+    }
+    envelope.gain.setValueAtTime(home ? .222 : .163, start + duration - .22);
+    envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+    for (const [index, [pitch, volume]] of notes.entries()) {
+      const voice = context.createOscillator();
+      voice.setPeriodicWave(hornWave);
+      voice.frequency.setValueAtTime(pitch * .97, start);
+      voice.frequency.exponentialRampToValueAtTime(pitch, start + .17);
+      const bell = gain(volume, mouth);
+      voice.connect(bell);
+      const nodes = index === notes.length - 1 ? [bell, mouth, envelope] : [bell];
+      hockeySource(voice, start, duration + .035, nodes);
+    }
+  }
+
+  function hockeyEvent(event) {
+    if (!context || !enabled) return;
+    if (!hockey) startHockey();
+    const now = context.currentTime;
+    const previous = hockey.last[event.type] ?? -Infinity;
+    if (now - previous < (event.type === "whistle" ? .12 : .04)) return;
+    hockey.last[event.type] = now;
+    if (event.type === "goal") goalCelebration(event.team, now);
+    else if (event.type === "whistle") refereeWhistle(now);
+    else puckImpact(event, now);
+  }
+
   for (const button of buttons) {
     button.addEventListener("click", () => {
       enabled = !enabled;
@@ -239,7 +379,10 @@ export function initializeSiteAudio() {
           prepare("crowd");
           mixRace();
         }
-      } else fadeRace();
+      } else {
+        fadeRace();
+        pauseHockey();
+      }
       if (context) master.gain.setTargetAtTime(enabled ? .74 : 0, context.currentTime, .025);
       syncButtons();
     });
@@ -254,6 +397,9 @@ export function initializeSiteAudio() {
 
   return {
     pageFlip,
+    updateHockey,
+    pauseHockey,
+    hockeyEvent,
     prepareRace() { if (enabled) prepare("crowd"); },
     updateRace(state) {
       raceState = state;

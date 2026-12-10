@@ -19,7 +19,7 @@ const lineup = [
   [448, 300], [365, 208], [365, 392], [245, 246], [245, 354], [102, 300],
 ];
 
-export function createHockeyMatch(random = Math.random) {
+export function createHockeyMatch(random = Math.random, onEvent) {
   const playerTeam = random() < .5 ? 0 : 1;
   const match = {
     playerTeam, skaters: [], benches: [], score: [0, 0], puck: {},
@@ -55,11 +55,16 @@ export function createHockeyMatch(random = Math.random) {
     return (team === 0 ? 1 : -1) * (match.period % 2 === 1 || match.shootout ? 1 : -1);
   }
 
-  const net = team => direction(team) > 0 ? ICE.goalRight : ICE.goalLeft;
+  const attackingGoal = team => direction(team) > 0 ? ICE.goalRight : ICE.goalLeft;
+  const defendingGoal = team => attackingGoal(1 - team);
   const blue = team => direction(team) > 0 ? ICE.blueRight : ICE.blueLeft;
   const inZone = (point, team, margin = 0) => (point.x - blue(team)) * direction(team) > margin;
   const attackers = team => outfield.filter(skater => skater.active && skater.team === team);
   const otherGoalie = team => goalies[1 - team];
+  const emit = (type, details) => onEvent?.({ type, ...details });
+  const puckSound = (type, strength) => emit(type, {
+    strength, pan: clamp((match.puck.x - ICE.centerX) / (ICE.right - ICE.centerX), -1, 1),
+  });
 
   function assignControl(skater) {
     if (skater === match.player) return;
@@ -93,8 +98,7 @@ export function createHockeyMatch(random = Math.random) {
   function prepareFaceoff(spot) {
     for (const skater of match.skaters) {
       const [x, y] = lineup[skater.role];
-      const forward = skater.team === 0 ? 1 : -1;
-      const attack = forward * (match.period % 2 === 1 ? 1 : -1);
+      const attack = direction(skater.team);
       const home = ICE.centerX + (x - ICE.centerX) * attack;
       const center = match.skaters.find(actor => actor.team === skater.team && actor.active && !actor.goalie);
       Object.assign(skater, {
@@ -135,6 +139,7 @@ export function createHockeyMatch(random = Math.random) {
     match.message = message;
     match.puck.vx = match.puck.vy = 0;
     dropAt = spot;
+    emit("whistle");
   }
 
   const endDot = (defendingTeam, y) => ({
@@ -162,6 +167,7 @@ export function createHockeyMatch(random = Math.random) {
       nextShootoutAttempt = true;
       match.message = "Shootout · Three rounds";
       match.faceoff = 1.9;
+      emit("whistle");
     }
   }
 
@@ -169,6 +175,7 @@ export function createHockeyMatch(random = Math.random) {
     match.ended = true;
     match.faceoff = 0;
     match.message = winner === undefined ? "Final score" : `${HOCKEY_TEAMS[winner].short} wins the shootout`;
+    emit("whistle");
   }
 
   function startAttempt() {
@@ -179,7 +186,7 @@ export function createHockeyMatch(random = Math.random) {
     const goalie = otherGoalie(shootout.team);
     const attack = direction(shootout.team);
     Object.assign(shooter, { x: ICE.centerX, y: ICE.centerY, vx: 0, vy: 0, active: true, facing: attack > 0 ? 0 : Math.PI });
-    Object.assign(goalie, { x: net(shootout.team) - attack * 16, y: ICE.centerY, vx: 0, vy: 0, active: true });
+    Object.assign(goalie, { x: defendingGoal(goalie.team) - attack * 16, y: ICE.centerY, vx: 0, vy: 0, active: true });
     Object.assign(match.puck, { x: shooter.x, y: shooter.y, owner: shooter, vx: 0, vy: 0, recipient: null, lastTeam: shootout.team });
     match.icing = match.offside = null;
     Object.assign(shootout, { shooter, time: 7, released: false });
@@ -193,6 +200,7 @@ export function createHockeyMatch(random = Math.random) {
     const team = shootout.team;
     const attempts = shootout.attempts;
     attempts[team].push(scored);
+    if (scored) emit("goal", { team });
     const scores = attempts.map(results => results.filter(Boolean).length);
     const tiedAttempts = attempts[0].length === attempts[1].length;
     const winner = scores[0] > scores[1] ? 0 : 1;
@@ -206,6 +214,7 @@ export function createHockeyMatch(random = Math.random) {
     nextShootoutAttempt = true;
     match.faceoff = 1.2;
     match.message = scored ? `${HOCKEY_TEAMS[team].short} scores` : `${HOCKEY_TEAMS[team].short} misses`;
+    emit("whistle");
   }
 
   function tickShootout(dt, input) {
@@ -218,10 +227,10 @@ export function createHockeyMatch(random = Math.random) {
       if (shooter.controlled) move(shooter, Math.max(0, input.x * attack) * attack, input.y, dt, 238);
       else {
         const lane = shootout.attempts[team].length % 2 ? -1 : 1;
-        moveToward(shooter, net(team), ICE.centerY + lane * 62, dt, 186);
-        if (Math.abs(net(team) - shooter.x) < 151) takeShot(shooter);
+        moveToward(shooter, attackingGoal(team), ICE.centerY + lane * 62, dt, 186);
+        if (Math.abs(attackingGoal(team) - shooter.x) < 151) takeShot(shooter);
       }
-      if ((net(team) - shooter.x) * attack < 14) return recordAttempt(false);
+      if ((attackingGoal(team) - shooter.x) * attack < 14) return recordAttempt(false);
     }
     moveGoalie(otherGoalie(team), puck, dt);
     const result = updatePuck(dt);
@@ -285,7 +294,7 @@ export function createHockeyMatch(random = Math.random) {
       const nearest = nearestTo(attackers(1 - team), skater);
       const danger = gap(nearest, skater) < 89;
       const lane = nearest.y < skater.y ? 1 : -1;
-      const goal = net(team);
+      const goal = attackingGoal(team);
       const depth = (goal - skater.x) * attack;
       if (depth > 26 && depth < 205 && skater.controlTime > .25 && match.offside !== team
         && clearLane(skater, { x: goal, y: ICE.centerY + lane * 28 }) > 17) {
@@ -326,7 +335,7 @@ export function createHockeyMatch(random = Math.random) {
 
   function moveGoalie(goalie, puck, dt) {
     const attack = direction(goalie.team);
-    const goal = net(1 - goalie.team);
+    const goal = defendingGoal(goalie.team);
     const towardGoal = puck.vx * attack < -120 && !puck.owner;
     const arrival = (goal - puck.x) / puck.vx;
     const projected = towardGoal && arrival > 0 && arrival < .48 ? puck.y + puck.vy * arrival * .48 : puck.y;
@@ -366,6 +375,7 @@ export function createHockeyMatch(random = Math.random) {
       return;
     }
     if (puck.owner) puck.owner.recovery = 1.25;
+    puckSound("stick", clamp(Math.hypot(puck.vx, puck.vy) / 745, .16, .64));
     Object.assign(puck, { owner: skater, recipient: null, lastTeam: skater.team });
     skater.recovery = .38;
     skater.controlTime = 0;
@@ -414,6 +424,7 @@ export function createHockeyMatch(random = Math.random) {
     for (const goalie of goalies) {
       if (!goalie.active || gap(goalie, puck) > 18 || puck.vx * direction(goalie.team) >= 0) continue;
       match.icing = null;
+      puckSound("stick", clamp(speed / 820, .2, .7));
       if (!match.shootout && speed < 330) {
         whistle("Goalie covers the puck", endDot(goalie.team, puck.y));
         return;
@@ -427,7 +438,7 @@ export function createHockeyMatch(random = Math.random) {
     }
 
     for (const team of [0, 1]) {
-      const line = net(team);
+      const line = attackingGoal(team);
       const attack = direction(team);
       if ((previousX - line) * attack > 4 || (puck.x - line) * attack <= 4) continue;
       const atLine = (line + attack * 4 - previousX) / (puck.x - previousX);
@@ -458,6 +469,7 @@ export function createHockeyMatch(random = Math.random) {
         puck.vx -= incoming * nx * 1.76;
         puck.vy -= incoming * ny * 1.76;
         puck.recipient = null;
+        if (incoming < -48) puckSound("boards", Math.min(1, -incoming / 620));
       }
     }
     const friction = Math.exp(-dt * .74);
@@ -477,6 +489,7 @@ export function createHockeyMatch(random = Math.random) {
       return;
     }
     match.score[team]++;
+    emit("goal", { team });
     const shortHanded = attackers(1 - team).length < attackers(team).length;
     const minor = match.penalties.find(entry => entry.skater.team !== team);
     if (shortHanded && minor) {
@@ -498,6 +511,7 @@ export function createHockeyMatch(random = Math.random) {
       vx: Math.cos(angle) * power, vy: Math.sin(angle) * power, release: .065,
       lastTeam: skater.team, recipient,
     });
+    puckSound("stick", Math.min(1, power / 860));
     if (match.shootout) {
       match.shootout.released = true;
       return;
@@ -509,7 +523,7 @@ export function createHockeyMatch(random = Math.random) {
   function takeShot(skater) {
     const goalie = otherGoalie(skater.team);
     const side = goalie.y > ICE.centerY ? -1 : 1;
-    releasePuck(skater, { x: net(skater.team), y: ICE.centerY + side * (25 + random() * 8) }, 765);
+    releasePuck(skater, { x: attackingGoal(skater.team), y: ICE.centerY + side * (25 + random() * 8) }, 765);
   }
 
   function clearLane(from, to) {
@@ -534,8 +548,9 @@ export function createHockeyMatch(random = Math.random) {
       const flight = clamp(distance / 625, .1, .42);
       const lead = { x: teammate.x + teammate.vx * flight, y: teammate.y + teammate.vy * flight };
       keepInside(lead, 13);
-      const clearance = clearLane(skater, lead);
       const ahead = (lead.x - skater.x) * attack;
+      if (!skater.controlled && unsafeBotPass(skater.team, lead)) continue;
+      const clearance = clearLane(skater, lead);
       const enteringEarly = !inZone(match.puck, skater.team) && inZone(teammate, skater.team, 6);
       const preferred = target ? Math.min(gap(lead, target), gap(teammate, target)) : 0;
       const value = clearance * (target ? .45 : 1.35) - distance * .2 + ahead * .28 - preferred * 1.8 - Number(enteringEarly) * 97;
@@ -544,6 +559,18 @@ export function createHockeyMatch(random = Math.random) {
       best = { teammate, lead, clearance, enteringEarly };
     }
     return best;
+  }
+
+  function unsafeBotPass(team, lead) {
+    const attack = direction(team);
+    const { puck } = match;
+    const travelX = (lead.x - puck.x) * attack;
+    if (travelX >= 0) return false;
+    const distanceFromOwnNet = (puck.x - defendingGoal(team)) * attack;
+    if (distanceFromOwnNet < 150) return true;
+    const crossing = (-distanceFromOwnNet - 4) / travelX;
+    const y = puck.y + (lead.y - puck.y) * crossing;
+    return Math.abs(y - ICE.centerY) < ICE.mouth + 12;
   }
 
   function tryPass(skater, target, requiredClearance = 0) {
@@ -571,7 +598,7 @@ export function createHockeyMatch(random = Math.random) {
     }
   }
 
-  const aimPoint = () => aim ?? { x: net(playerTeam), y: ICE.centerY };
+  const aimPoint = () => aim ?? { x: attackingGoal(playerTeam), y: ICE.centerY };
   const hasPuck = () => !match.faceoff && !match.ended && match.puck.owner === match.player;
   return {
     match, tick, nearby, aimPoint,

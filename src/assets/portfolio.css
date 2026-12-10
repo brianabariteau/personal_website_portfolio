@@ -1022,6 +1022,9 @@ h1:focus, h2:focus { outline: none; }
   .hockey-team { font-size: .8rem; }
   .hockey-navigation button { white-space: nowrap; }
   .hockey-dialog button { font-size: .78rem; }
+  .hockey-navigation button[data-sound-toggle] { min-width: 31px; font-size: 0; }
+  .hockey-navigation button[data-sound-toggle]::before { content: "🔊"; font-size: .9rem; }
+  .hockey-navigation button[data-sound-toggle][aria-pressed="false"]::before { content: "🔇"; }
 }
 @media (max-width: 360px) {
   .hockey-navigation button { padding-inline: .3em; }
