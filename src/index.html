@@ -327,9 +327,9 @@
       <div class="soccer-game">
         <header class="soccer-hud">
           <div class="soccer-scoreboard" aria-label="Match score and time" role="group">
-            <span class="soccer-club" data-soccer-club><b>HOME</b><small></small></span>
+            <span class="soccer-club" data-soccer-club><b>HOME</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
             <div class="soccer-score"><b data-soccer-score>0 – 0</b><div class="soccer-clock"><time>1:00</time><small data-soccer-half>1st half</small></div></div>
-            <span class="soccer-club" data-soccer-club><b>AWAY</b><small></small></span>
+            <span class="soccer-club" data-soccer-club><b>AWAY</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
           </div>
           <div class="soccer-navigation">
             <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
@@ -339,7 +339,10 @@
         </header>
         <div class="soccer-arena">
           <canvas tabindex="0" aria-label="Eleven-a-side soccer pitch" aria-describedby="soccer-keys"></canvas>
-          <p class="soccer-note" role="status" hidden></p>
+          <div role="status" aria-atomic="true">
+            <p class="soccer-card" data-soccer-card hidden></p>
+            <p class="soccer-note" hidden></p>
+          </div>
         </div>
         <div class="soccer-control-bar">
           <div class="soccer-dpad" role="group" aria-label="Move">

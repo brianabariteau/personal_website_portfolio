@@ -930,6 +930,7 @@ h1:focus, h2:focus { outline: none; }
   letter-spacing: 0;
   text-align: center;
 }
+.soccer-team-size { padding-bottom: .34em; color: #e2e9e4; letter-spacing: 0; white-space: nowrap; }
 .soccer-score { display: grid; place-items: center; padding: .16em .5em; white-space: nowrap; }
 .soccer-score time { color: #ddc28c; font: .82em var(--sans); }
 .soccer-clock { display: flex; align-items: baseline; gap: .45em; }
@@ -995,10 +996,9 @@ h1:focus, h2:focus { outline: none; }
   background: #191725ed;
   pointer-events: none;
 }
-:is(.hockey-match-note, .soccer-note) {
+:is(.hockey-match-note, .soccer-note, .soccer-card) {
   position: absolute;
   z-index: 1;
-  bottom: .55rem;
   left: 50%;
   max-width: 90%;
   width: max-content;
@@ -1010,6 +1010,25 @@ h1:focus, h2:focus { outline: none; }
   color: #ffedc4;
   background: #152030f5;
   pointer-events: none;
+}
+:is(.hockey-match-note, .soccer-note) { bottom: .55rem; }
+.soccer-card {
+  --card-color: #f8ce64;
+  top: .55rem;
+  border-color: var(--card-color);
+  color: #fcf1dc;
+  font-size: clamp(.8rem, 3vw, 1rem);
+  text-align: center;
+}
+.soccer-card[data-color="red"] { --card-color: #ff6f78; }
+.soccer-card::before {
+  display: inline-block;
+  width: .62em;
+  height: .86em;
+  margin-inline-end: .5em;
+  border-radius: 1px;
+  background: var(--card-color);
+  content: "";
 }
 :is(.hockey-control-bar, .soccer-control-bar) {
   grid-template-columns: auto auto minmax(0, 1fr);

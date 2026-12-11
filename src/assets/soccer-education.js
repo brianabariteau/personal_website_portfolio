@@ -217,6 +217,16 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
       ctx.arc(0, 0, 13.2, 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (player.booked) {
+      ctx.save();
+      if (rotate) ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = "#ffdc5d";
+      ctx.strokeStyle = "#253526";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-3.5, -23, 7, 10);
+      ctx.strokeRect(-3.5, -23, 7, 10);
+      ctx.restore();
+    }
     ctx.rotate(player.facing);
     const stride = animate ? Math.sin(match.phase * 22 + player.role) * Math.min(3.7, Math.hypot(player.vx, player.vy) * .03) : 0;
     ctx.fillStyle = player.team ? club.away : "#172127";
@@ -282,9 +292,11 @@ export function initializeSoccerEducation(chapter, audio) {
   paintSoccer(previewContext, pitch, createSoccerMatch(() => .27), { animate: false });
   previewContext.restore();
 
-  const notice = dialog.querySelector("[role=status]");
+  const notice = dialog.querySelector(".soccer-note");
+  const cardNotice = dialog.querySelector("[data-soccer-card]");
   const score = dialog.querySelector("[data-soccer-score]");
   const clubLabels = dialog.querySelectorAll("[data-soccer-club]");
+  const sizes = dialog.querySelectorAll("[data-soccer-team-size]");
   const timer = dialog.querySelector("time");
   const half = dialog.querySelector("[data-soccer-half]");
   const read = dialog.querySelector("[data-soccer-read]");
@@ -303,6 +315,7 @@ export function initializeSoccerEducation(chapter, audio) {
   let game;
   let aim = null;
   let currentSetPiece;
+  let displayedCard;
   let animation;
   let previousTime;
   let active = false;
@@ -341,6 +354,22 @@ export function initializeSoccerEducation(chapter, audio) {
     const text = match.status || (marker >= 0 ? records[marker].querySelector("dt").textContent : "");
     if (notice.textContent !== text) notice.textContent = text;
     notice.hidden = !text;
+    const card = match.card && match.card.until > match.phase ? match.card : null;
+    if (card !== displayedCard) {
+      displayedCard = card;
+      cardNotice.hidden = !card;
+      if (card) {
+        const { player, red, reason } = card;
+        cardNotice.dataset.color = red ? "red" : "yellow";
+        cardNotice.textContent = `${red ? "Red card" : "Yellow card"} · ${match.clubs[player.team].name} #${player.number} · ${reason}`;
+        if (red) {
+          sizes.forEach((label, team) => {
+            label.textContent = `${match.players.filter(actor => actor.team === team).length} players`;
+            label.hidden = false;
+          });
+        }
+      }
+    }
     const result = `${match.score[0]} – ${match.score[1]}`;
     if (score.textContent !== result) score.textContent = result;
     const seconds = Math.ceil(match.time);
@@ -374,6 +403,8 @@ export function initializeSoccerEducation(chapter, audio) {
       label.setAttribute("aria-label", label.title);
       label.style.setProperty("--club-color", team ? club.away : club.trim);
     });
+    sizes.forEach(label => { label.hidden = true; });
+    cardNotice.hidden = true;
     live.setAttribute("aria-label", `Eleven-a-side soccer pitch. You control ${game.match.clubs[0].name}.`);
     resetInputs();
     audio?.prepareSoccer();
