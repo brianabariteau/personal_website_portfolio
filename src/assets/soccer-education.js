@@ -347,6 +347,8 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
 export function initializeSoccerEducation(chapter, audio) {
   const launch = chapter.querySelector("[data-soccer-launch]");
   const entry = launch.querySelector("button");
+  const stadiums = chapter.querySelector("[data-soccer-stadiums]");
+  const stadiumList = document.querySelector("[data-soccer-stadium-list]");
   const overview = chapter.querySelector("[data-soccer-catalog]");
   const records = Array.from(overview.querySelectorAll("dl > div"), item => ({
     title: item.querySelector("dt").textContent,
@@ -357,6 +359,7 @@ export function initializeSoccerEducation(chapter, audio) {
   const content = details.querySelector(".soccer-record");
   const title = details.querySelector("h2");
   const all = details.querySelector("[data-soccer-all]");
+  const closeDetails = details.querySelector("[data-soccer-details-close]");
   const preview = launch.querySelector("canvas");
   const live = dialog.querySelector("canvas");
   const liveContext = live.getContext("2d");
@@ -377,6 +380,7 @@ export function initializeSoccerEducation(chapter, audio) {
   const notice = dialog.querySelector(".soccer-note");
   const cardNotice = dialog.querySelector("[data-soccer-card]");
   const score = dialog.querySelector("[data-soccer-score]");
+  const venue = dialog.querySelector("[data-soccer-venue]");
   const clubLabels = dialog.querySelectorAll("[data-soccer-club]");
   const sizes = dialog.querySelectorAll("[data-soccer-team-size]");
   const timer = dialog.querySelector("time");
@@ -477,6 +481,8 @@ export function initializeSoccerEducation(chapter, audio) {
 
   function resetMatch() {
     game = createSoccerMatch(Math.random, event => audio?.soccerEvent(event));
+    const home = game.match.clubs[0];
+    venue.textContent = `${home.stadium} · ${home.city}`;
     game.match.clubs.forEach((club, team) => {
       const label = clubLabels[team];
       label.querySelector("b").textContent = club.code;
@@ -487,7 +493,7 @@ export function initializeSoccerEducation(chapter, audio) {
     });
     sizes.forEach(label => { label.hidden = true; });
     cardNotice.hidden = true;
-    live.setAttribute("aria-label", `Eleven-a-side soccer pitch. You control ${game.match.clubs[0].name}.`);
+    live.setAttribute("aria-label", `Eleven-a-side soccer pitch at ${home.stadium} in ${home.city}. You control ${home.name}.`);
     resetInputs();
     audio?.prepareSoccer();
     aim = null;
@@ -531,11 +537,17 @@ export function initializeSoccerEducation(chapter, audio) {
     const source = single ? records[index].detail : overview;
     content.replaceChildren(...Array.from(source.children, child => child.cloneNode(true)));
     all.hidden = !single;
+    showDetails(trigger);
+  }
+
+  function showDetails(trigger, closeLabel = "Close education record") {
+    closeDetails.setAttribute("aria-label", closeLabel);
     if (!details.open) {
       focusAfterDetails = trigger;
       resetInputs();
       details.showModal();
     }
+    details.scrollTop = 0;
     title.focus({ preventScroll: true });
   }
 
@@ -572,12 +584,18 @@ export function initializeSoccerEducation(chapter, audio) {
     if (active && !details.open) entry.focus({ preventScroll: true });
   });
   dialog.querySelector("[data-soccer-close]").addEventListener("click", closePitch);
-  details.querySelector("[data-soccer-details-close]").addEventListener("click", () => details.close());
+  closeDetails.addEventListener("click", () => details.close());
   details.addEventListener("close", () => {
     previousTime = undefined;
     if (active && focusAfterDetails?.isConnected) focusAfterDetails.focus({ preventScroll: true });
   });
   all.addEventListener("click", () => openRecord(-1));
+  stadiums.addEventListener("click", () => {
+    title.textContent = "Home stadiums";
+    content.replaceChildren(stadiumList.content.cloneNode(true));
+    all.hidden = true;
+    showDetails(stadiums, "Close stadium list");
+  });
   entry.addEventListener("click", openPitch);
   for (const trigger of [launch.querySelector("[data-soccer-list]"), dialog.querySelector("[data-soccer-list]")]) {
     trigger.addEventListener("click", () => openRecord(-1, trigger));
@@ -609,6 +627,7 @@ export function initializeSoccerEducation(chapter, audio) {
   replay.addEventListener("click", resetMatch);
   overview.hidden = true;
   launch.hidden = false;
+  stadiums.hidden = false;
 
   return {
     setActive(showing) {

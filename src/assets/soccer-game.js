@@ -12,17 +12,17 @@ export const EDUCATION_MARKERS = [
 
 const soccerHalfDuration = 60;
 const soccerCardHold = 1.05;
-const soccerClubs = [
-  { name: "Bayern Munich FC", code: "BAY", home: "#b8183d", away: "#f4ece4", trim: "#df3352" },
-  { name: "FC Barcelona", code: "BAR", home: "#263a8b", away: "#e9d778", trim: "#a72b58" },
-  { name: "AS Roma", code: "ROM", home: "#832d3f", away: "#f7e4bd", trim: "#eea643" },
-  { name: "PSG", code: "PSG", home: "#213255", away: "#e6ebf7", trim: "#e44862" },
-  { name: "Liverpool FC", code: "LIV", home: "#b02337", away: "#dbece3", trim: "#e44b5c" },
-  { name: "FC Porto", code: "POR", home: "#264b9b", away: "#e2f0fb", trim: "#6593ed" },
-  { name: "PSV Eindhoven", code: "PSV", home: "#a93545", away: "#e8d8fa", trim: "#f0868b" },
-  { name: "Boca Juniors", code: "BOC", home: "#203569", away: "#ffe098", trim: "#eec249" },
-  { name: "Fluminense FC", code: "FLU", home: "#326250", away: "#f3e5ed", trim: "#a74a62" },
-  { name: "CF Montreal", code: "MTL", home: "#222e44", away: "#d6e8ff", trim: "#598cdb" },
+export const SOCCER_CLUBS = [
+  { name: "Bayern Munich FC", code: "BAY", stadium: "Allianz Arena", city: "Munich", home: "#b8183d", away: "#f4ece4", trim: "#df3352" },
+  { name: "FC Barcelona", code: "BAR", stadium: "Spotify Camp Nou", city: "Barcelona", home: "#263a8b", away: "#e9d778", trim: "#a72b58" },
+  { name: "AS Roma", code: "ROM", stadium: "Stadio Olimpico", city: "Rome", home: "#832d3f", away: "#f7e4bd", trim: "#eea643" },
+  { name: "PSG", code: "PSG", stadium: "Parc des Princes", city: "Paris", home: "#213255", away: "#e6ebf7", trim: "#e44862" },
+  { name: "Liverpool FC", code: "LIV", stadium: "Anfield", city: "Liverpool", home: "#b02337", away: "#dbece3", trim: "#e44b5c" },
+  { name: "FC Porto", code: "POR", stadium: "Estádio do Dragão", city: "Porto", home: "#264b9b", away: "#e2f0fb", trim: "#6593ed" },
+  { name: "PSV Eindhoven", code: "PSV", stadium: "Philips Stadion", city: "Eindhoven", home: "#a93545", away: "#e8d8fa", trim: "#f0868b" },
+  { name: "Boca Juniors", code: "BOC", stadium: "La Bombonera", city: "Buenos Aires", home: "#203569", away: "#ffe098", trim: "#eec249" },
+  { name: "Fluminense FC", code: "FLU", stadium: "Maracanã", city: "Rio de Janeiro", home: "#326250", away: "#f3e5ed", trim: "#a74a62" },
+  { name: "CF Montreal", code: "MTL", stadium: "Stade Saputo", city: "Montréal", home: "#222e44", away: "#d6e8ff", trim: "#598cdb" },
 ];
 const soccerLineup = [
   { band: "forward", x: 625, y: 440, number: 9 },
@@ -41,11 +41,11 @@ const soccerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inRange = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function createSoccerMatch(random = Math.random, onEvent) {
-  const home = Math.floor(random() * soccerClubs.length);
-  const visitor = Math.floor(random() * (soccerClubs.length - 1));
+  const home = Math.floor(random() * SOCCER_CLUBS.length);
+  const visitor = Math.floor(random() * (SOCCER_CLUBS.length - 1));
   const referee = { booking: null };
   const match = {
-    clubs: [soccerClubs[home], soccerClubs[visitor + Number(visitor >= home)]],
+    clubs: [SOCCER_CLUBS[home], SOCCER_CLUBS[visitor + Number(visitor >= home)]],
     players: [], score: [0, 0], ball: {}, time: soccerHalfDuration, half: 1, pause: .8,
     status: "Kick-off", ended: false, phase: 0, setPiece: null, card: null, referee,
   };

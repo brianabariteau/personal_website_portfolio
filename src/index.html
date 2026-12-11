@@ -137,9 +137,9 @@
               <p>I’m putting together a collection of my programming projects and the things I’m curious about outside of code.</p>
             </section>
             <section class="paper-content chapter project-chapter" data-book-page="projects" aria-labelledby="projects">
-              <header class="chapter-heading project-heading">
+              <header class="chapter-heading chapter-venue-heading">
                 <h2 id="projects" tabindex="-1">Projects</h2>
-                <p>Circuit Gilles-Villeneuve</p>
+                <p class="chapter-location">Circuit Gilles-Villeneuve · Montréal</p>
               </header>
               <div class="project-fallback">
                 <ul>
@@ -150,7 +150,7 @@
               <div class="project-race" data-project-race hidden>
                 <div class="race-window">
                   <div class="race-bar">
-                    <span class="race-circuit-name">Circuit Gilles-Villeneuve</span>
+                    <span class="race-circuit-name">Circuit Gilles-Villeneuve · Montréal</span>
                     <span data-race-progress role="status">0 / 3 stops explored</span>
                     <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
                     <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
@@ -208,9 +208,9 @@
               <p>This page is for work experience, volunteering, community involvement, and hackathon highlights.</p>
             </section>
             <section class="paper-content chapter" data-book-page="skills" aria-labelledby="skills">
-              <header class="chapter-heading hockey-heading">
+              <header class="chapter-heading chapter-venue-heading">
                 <h2 id="skills" tabindex="-1">Skills</h2>
-                <p>Bell Centre · Montréal</p>
+                <p class="chapter-location">Bell Centre · Montréal</p>
               </header>
               <div class="hockey-launch" data-hockey-launch hidden>
                 <button class="hockey-entry" type="button" data-hockey-enter aria-haspopup="dialog">
@@ -238,8 +238,9 @@
               </dl>
             </section>
             <section class="paper-content chapter" data-book-page="education" aria-labelledby="education">
-              <header class="chapter-heading soccer-heading">
+              <header class="chapter-heading chapter-venue-heading">
                 <h2 id="education" tabindex="-1">Education</h2>
+                <button class="chapter-location" type="button" data-soccer-stadiums aria-haspopup="dialog" hidden>Home stadiums</button>
               </header>
               <div class="soccer-launch" data-soccer-launch hidden>
                 <button class="soccer-entry" type="button" aria-haspopup="dialog">
@@ -361,10 +362,13 @@
     <dialog class="soccer-dialog" data-soccer-dialog aria-label="Education soccer match">
       <div class="soccer-game">
         <header class="soccer-hud">
-          <div class="soccer-scoreboard" aria-label="Match score and time" role="group">
-            <span class="soccer-club" data-soccer-club><b>HOME</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
-            <div class="soccer-score"><b data-soccer-score>0 – 0</b><div class="soccer-clock"><time>1:00</time><small data-soccer-half>1st half</small></div></div>
-            <span class="soccer-club" data-soccer-club><b>AWAY</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
+          <div class="soccer-match-heading">
+            <div class="soccer-scoreboard" aria-label="Match score and time" role="group">
+              <span class="soccer-club" data-soccer-club><b>HOME</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
+              <div class="soccer-score"><b data-soccer-score>0 – 0</b><div class="soccer-clock"><time>1:00</time><small data-soccer-half>1st half</small></div></div>
+              <span class="soccer-club" data-soccer-club><b>AWAY</b><small></small><span class="soccer-team-size" data-soccer-team-size hidden></span></span>
+            </div>
+            <p class="soccer-venue" data-soccer-venue></p>
           </div>
           <div class="soccer-navigation">
             <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
@@ -406,5 +410,12 @@
       <div class="soccer-record"></div>
       <button type="button" data-soccer-all hidden>Full education record</button>
     </dialog>
+    <template data-soccer-stadium-list>
+      <dl class="soccer-stadium-list">
+        {% for club in soccerClubs %}
+        <div><dt>{{ club.name | escape }}</dt><dd>{{ club.stadium | escape }} · {{ club.city | escape }}</dd></div>
+        {% endfor %}
+      </dl>
+    </template>
   </body>
 </html>
