@@ -186,22 +186,24 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
   }
 
   if (aim && match.ball.owner === match.controlled && !match.pause && !match.ended) {
+    const targetX = match.setPiece?.kind === "penalty" ? (match.half === 1 ? PITCH.right : PITCH.left) : aim.x;
     ctx.save();
     ctx.strokeStyle = "#fff1adca";
     ctx.lineWidth = 1.2;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
     ctx.moveTo(match.ball.x, match.ball.y);
-    ctx.lineTo(aim.x, aim.y);
+    ctx.lineTo(targetX, aim.y);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.beginPath();
-    ctx.arc(aim.x, aim.y, 9, 0, Math.PI * 2);
+    ctx.arc(targetX, aim.y, 9, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
   for (const player of match.players) {
+    const club = match.clubs[player.team];
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.fillStyle = "#09140eb0";
@@ -217,16 +219,22 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
     }
     ctx.rotate(player.facing);
     const stride = animate ? Math.sin(match.phase * 22 + player.role) * Math.min(3.7, Math.hypot(player.vx, player.vy) * .03) : 0;
-    ctx.fillStyle = player.team ? "#f1e7df" : "#122a32";
+    ctx.fillStyle = player.team ? club.away : "#172127";
     ctx.fillRect(-9 - stride, -7, 8, 4);
     ctx.fillRect(-9 + stride, 3, 8, 4);
-    ctx.fillStyle = player.keeper ? (player.team ? "#7a87d8" : "#d9a553") : player.team ? "#b84e55" : "#397b9b";
-    ctx.strokeStyle = player.team ? "#f1afa3" : "#91c8d2";
+    ctx.fillStyle = player.keeper ? (player.team ? "#a78cea" : "#f5a622") : player.team ? club.away : club.home;
+    ctx.strokeStyle = player.keeper ? "#242634" : club.trim;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.roundRect(-6.5, -9, 11, 18, 3);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fff7dc";
+    ctx.beginPath();
+    ctx.moveTo(-4, -7);
+    ctx.lineTo(1.5, -7);
+    ctx.moveTo(-4, 7);
+    ctx.lineTo(1.5, 7);
+    ctx.stroke();
+    ctx.fillStyle = player.team || player.keeper ? "#1d2130" : "#fff7dc";
     ctx.font = "bold 6px system-ui";
     ctx.textAlign = "center";
     ctx.fillText(player.number, -2.8, 2);
@@ -271,16 +279,18 @@ export function initializeSoccerEducation(chapter, audio) {
   previewContext.save();
   previewContext.translate(0, (preview.height - PITCH.height * previewScale) / 2);
   previewContext.scale(previewScale, previewScale);
-  paintSoccer(previewContext, pitch, createSoccerMatch(), { animate: false });
+  paintSoccer(previewContext, pitch, createSoccerMatch(() => .27), { animate: false });
   previewContext.restore();
 
   const notice = dialog.querySelector("[role=status]");
   const score = dialog.querySelector("[data-soccer-score]");
+  const clubLabels = dialog.querySelectorAll("[data-soccer-club]");
   const timer = dialog.querySelector("time");
   const half = dialog.querySelector("[data-soccer-half]");
   const read = dialog.querySelector("[data-soccer-read]");
   const replay = dialog.querySelector("[data-soccer-replay]");
-  const kickButtons = dialog.querySelectorAll('[data-soccer-action="x"], [data-soccer-action=" "]');
+  const passButton = dialog.querySelector('[data-soccer-action="x"]');
+  const shootButton = dialog.querySelector('[data-soccer-action=" "]');
   const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
   const portrait = matchMedia("(orientation: portrait) and (max-width: 700px)");
   const keys = new Set();
@@ -292,6 +302,7 @@ export function initializeSoccerEducation(chapter, audio) {
   };
   let game;
   let aim = null;
+  let currentSetPiece;
   let animation;
   let previousTime;
   let active = false;
@@ -340,8 +351,13 @@ export function initializeSoccerEducation(chapter, audio) {
       aim = null;
     }
     read.toggleAttribute("disabled", marker < 0);
+    if (currentSetPiece !== match.setPiece) {
+      currentSetPiece = match.setPiece;
+      aim = null;
+    }
     const canKick = !match.pause && !match.ended && match.ball.owner === match.controlled;
-    for (const button of kickButtons) button.toggleAttribute("disabled", !canKick);
+    passButton.toggleAttribute("disabled", !canKick || match.setPiece?.kind === "penalty");
+    shootButton.toggleAttribute("disabled", !canKick || match.setPiece?.kind === "indirect");
     replay.hidden = !match.ended;
     paintSoccer(liveContext, pitch, game, { rotate: portrait.matches, aim, visited, animate: !motionQuery.matches });
     animation = requestAnimationFrame(soccerFrame);
@@ -349,6 +365,15 @@ export function initializeSoccerEducation(chapter, audio) {
 
   function resetMatch() {
     game = createSoccerMatch();
+    game.match.clubs.forEach((club, team) => {
+      const label = clubLabels[team];
+      label.querySelector("b").textContent = club.code;
+      label.querySelector("small").textContent = club.name;
+      label.title = team ? `${club.name} · Away` : `${club.name} · Your team`;
+      label.setAttribute("aria-label", label.title);
+      label.style.setProperty("--club-color", team ? club.away : club.trim);
+    });
+    live.setAttribute("aria-label", `Eleven-a-side soccer pitch. You control ${game.match.clubs[0].name}.`);
     resetInputs();
     aim = null;
     live.focus({ preventScroll: true });

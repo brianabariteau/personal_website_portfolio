@@ -9,6 +9,18 @@ export const EDUCATION_MARKERS = [
 ];
 
 const soccerHalfDuration = 60;
+const soccerClubs = [
+  { name: "Bayern Munich FC", code: "BAY", home: "#b8183d", away: "#f4ece4", trim: "#df3352" },
+  { name: "FC Barcelona", code: "BAR", home: "#263a8b", away: "#e9d778", trim: "#a72b58" },
+  { name: "AS Roma", code: "ROM", home: "#832d3f", away: "#f7e4bd", trim: "#eea643" },
+  { name: "PSG", code: "PSG", home: "#213255", away: "#e6ebf7", trim: "#e44862" },
+  { name: "Liverpool FC", code: "LIV", home: "#b02337", away: "#dbece3", trim: "#e44b5c" },
+  { name: "FC Porto", code: "POR", home: "#264b9b", away: "#e2f0fb", trim: "#6593ed" },
+  { name: "PSV Eindhoven", code: "PSV", home: "#a93545", away: "#e8d8fa", trim: "#f0868b" },
+  { name: "Boca Juniors", code: "BOC", home: "#203569", away: "#ffe098", trim: "#eec249" },
+  { name: "Fluminense FC", code: "FLU", home: "#326250", away: "#f3e5ed", trim: "#a74a62" },
+  { name: "CF Montreal", code: "MTL", home: "#222e44", away: "#d6e8ff", trim: "#598cdb" },
+];
 const soccerLineup = [
   { band: "forward", x: 625, y: 440, number: 9 },
   { band: "forward", x: 601, y: 218, number: 11 },
@@ -26,9 +38,12 @@ const soccerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inRange = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function createSoccerMatch(random = Math.random) {
+  const home = Math.floor(random() * soccerClubs.length);
+  const visitor = Math.floor(random() * (soccerClubs.length - 1));
   const match = {
+    clubs: [soccerClubs[home], soccerClubs[visitor + Number(visitor >= home)]],
     players: [], score: [0, 0], ball: {}, time: soccerHalfDuration, half: 1, pause: .8,
-    status: "Kick-off", ended: false, phase: 0,
+    status: "Kick-off", ended: false, phase: 0, setPiece: null,
   };
   let restart;
   for (const team of [0, 1]) {
@@ -43,6 +58,7 @@ export function createSoccerMatch(random = Math.random) {
   const sides = [0, 1].map(team => outfield.filter(player => player.team === team));
   const attackDirection = team => (team ? -1 : 1) * (match.half === 1 ? 1 : -1);
   const soccerGoal = team => attackDirection(team) > 0 ? PITCH.right : PITCH.left;
+  const penaltyHalfWidth = PITCH.goalHalf + PITCH.penaltyDepth;
   lineupSoccer(0, false);
 
   function lineupSoccer(team, withBall = true) {
@@ -52,11 +68,15 @@ export function createSoccerMatch(random = Math.random) {
       const homeY = direction > 0 ? player.startingY : PITCH.height - player.startingY;
       Object.assign(player, {
         x: homeX, homeX, y: homeY, homeY, vx: 0, vy: 0,
-        facing: direction > 0 ? 0 : Math.PI, recover: 0, held: 0,
+        facing: direction > 0 ? 0 : Math.PI, recover: 0, held: 0, tackleAt: 0,
       });
     }
     const taker = sides[team][0];
-    Object.assign(match.ball, { x: PITCH.centerX, y: PITCH.centerY, vx: 0, vy: 0, owner: null, lastTeam: team, release: 0, receiver: null, follow: false });
+    match.setPiece = null;
+    Object.assign(match.ball, {
+      x: PITCH.centerX, y: PITCH.centerY, vx: 0, vy: 0, owner: null, lastTeam: team, release: 0,
+      receiver: null, follow: false, offside: [], needsTouch: false, lastKicker: null, restartTaker: null, penalty: false,
+    });
     if (withBall) {
       taker.x = PITCH.centerX - attackDirection(team) * 16;
       soccerPossession(taker);
@@ -78,28 +98,103 @@ export function createSoccerMatch(random = Math.random) {
   }
 
   function soccerPossession(player) {
-    const { follow, owner } = match.ball;
+    const { follow, owner, offside, restartTaker } = match.ball;
+    if (offside.includes(player) || restartTaker === player) {
+      const label = restartTaker === player ? "Double touch · Indirect free kick" : "Offside · Indirect free kick";
+      restartSoccer(1 - player.team, player.x, player.y, label, "indirect");
+      return;
+    }
     if (owner && owner !== player) owner.recover = .67;
-    Object.assign(match.ball, { owner: player, lastTeam: player.team, receiver: null, follow: false, vx: 0, vy: 0 });
+    Object.assign(match.ball, {
+      owner: player, lastTeam: player.team, receiver: null, follow: false, vx: 0, vy: 0,
+      offside: [], needsTouch: false, lastKicker: null, restartTaker: null, penalty: false,
+    });
     player.held = 0;
+    player.nextPass = .45 + random() * .18;
     player.recover = .62;
     player.wing = random() < .5 ? -1 : 1;
     if (follow && player.team === 0) match.controlled = player;
   }
 
+  function offsideLine(team) {
+    const direction = attackDirection(team);
+    let last = -Infinity;
+    let secondLast = -Infinity;
+    for (const opponent of match.players) {
+      if (opponent.team === team) continue;
+      const position = opponent.x * direction;
+      if (position > last) {
+        secondLast = last;
+        last = position;
+      } else {
+        secondLast = Math.max(position, secondLast);
+      }
+    }
+    return Math.max(secondLast, PITCH.centerX * direction, match.ball.x * direction);
+  }
+
   function releaseSoccer(player, point, speed, receiver = null) {
     const { ball } = match;
     const angle = Math.atan2(point.y - ball.y, point.x - ball.x);
+    const direction = attackDirection(player.team);
+    const kind = match.setPiece?.kind;
+    const exempt = kind === "corner" || kind === "throw" || kind === "goal-kick";
+    const line = offsideLine(player.team);
+    const offside = exempt ? [] : sides[player.team].filter(
+      teammate => teammate !== player && teammate.x * direction > line,
+    );
     player.facing = angle;
     Object.assign(ball, {
-      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, owner: null, lastTeam: player.team, release: .085,
-      receiver, follow: Boolean(receiver && player === match.controlled),
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, owner: null, lastTeam: player.team,
+      release: .085, receiver, follow: Boolean(receiver && player === match.controlled), offside,
+      needsTouch: kind === "indirect" || kind === "throw", lastKicker: player, restartTaker: kind ? player : null,
+      penalty: kind === "penalty",
     });
+    if (kind) {
+      match.setPiece = null;
+      match.status = "";
+    }
   }
 
-  function passSoccer(player, aim) {
-    const target = closestSoccer(sides[player.team], aim, player);
-    if (target) releaseSoccer(player, { x: target.x + target.vx * .17, y: target.y + target.vy * .17 }, 615, target);
+  function passSoccer(player, target) {
+    const speed = inRange(soccerDistance(match.ball, target) * 1.03 + 350, 435, 790);
+    const lead = match.setPiece ? 0 : .20;
+    releaseSoccer(player, { x: target.x + target.vx * lead, y: target.y + target.vy * lead }, speed, target);
+  }
+
+  function pickSoccerPass(player, pressured) {
+    const direction = attackDirection(player.team);
+    const opponents = sides[1 - player.team];
+    const line = offsideLine(player.team);
+    const { ball, setPiece } = match;
+    const exempt = setPiece && ["corner", "throw", "goal-kick"].includes(setPiece.kind);
+    let best = pressured ? -26 : 36;
+    let receiver = null;
+    for (const teammate of sides[player.team]) {
+      if (teammate === player || (!exempt && teammate.x * direction > line)) continue;
+      const dx = teammate.x - ball.x;
+      const dy = teammate.y - ball.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 51 || distance > 455) continue;
+      const gain = dx * direction;
+      if (!setPiece && !pressured && gain < 52) continue;
+      let risk = 0;
+      for (const opponent of opponents) {
+        const along = ((opponent.x - ball.x) * dx + (opponent.y - ball.y) * dy) / (distance ** 2);
+        if (along < .10 || along > 1.12) continue;
+        const gap = Math.hypot(opponent.x - ball.x - dx * along, opponent.y - ball.y - dy * along);
+        risk = Math.max(risk, (51 - gap) * 2);
+      }
+      const space = soccerDistance(teammate, closestSoccer(opponents, teammate));
+      const forward = inRange(gain, -150, 205);
+      const width = Math.min(Math.abs(dy), 204);
+      const score = forward * .83 + width * .14 + Math.min(115, space) * .32
+        - Math.abs(distance - 170) * .22 - Math.max(0, 56 - space) - risk + random() * 10;
+      if (score <= best) continue;
+      best = score;
+      receiver = teammate;
+    }
+    return receiver;
   }
 
   function playSoccerBot(player, target, chaser, cover, dt) {
@@ -112,13 +207,20 @@ export function createSoccerMatch(random = Math.random) {
         const keeper = keepers[1 - player.team];
         const side = keeper.y > PITCH.centerY ? -1 : 1;
         releaseSoccer(player, { x: goal, y: PITCH.centerY + side * (22 + random() * 13) }, 765 + random() * 47);
-      } else if (player.held > .7 && player.band === "defence") {
-        passSoccer(player, {
-          x: player.x + direction * 178,
-          y: PITCH.centerY + (player.y < PITCH.centerY ? -87 : 87),
-        });
       } else {
-        soccerMoveToward(player, player.x + direction * 174, PITCH.centerY + player.wing * 94, dt, 202);
+        const marker = closestSoccer(sides[1 - player.team], player);
+        const pressure = soccerDistance(marker, player);
+        if (player.held >= player.nextPass && (pressure < 77 || player.held > 1.05)) {
+          const receiver = pickSoccerPass(player, pressure < 77);
+          player.nextPass = player.held + .38;
+          if (receiver) {
+            passSoccer(player, receiver);
+            return;
+          }
+        }
+        const crowdedAhead = (marker.x - player.x) * direction > 0 && soccerDistance(marker, player) < 120;
+        const lane = crowdedAhead ? player.y + (marker.y > player.y ? -125 : 125) : PITCH.centerY + player.wing * 120;
+        soccerMoveToward(player, player.x + direction * 174, inRange(lane, PITCH.top + 27, PITCH.bottom - 27), dt, 202);
       }
     } else if (player === ball.receiver || (player === chaser && ball.owner?.team !== player.team)) {
       soccerMoveToward(player, target.x, target.y, dt, 234);
@@ -129,22 +231,105 @@ export function createSoccerMatch(random = Math.random) {
       const possession = ball.owner?.team === player.team;
       const bandShift = player.band === "forward" ? 98 : player.band === "midfield" ? 63 : 31;
       const lineShift = (target.x - PITCH.centerX) * .46 + (possession ? direction * bandShift : 0);
-      const x = inRange(player.homeX + lineShift, PITCH.left + 58, PITCH.right - 58);
-      const widthShift = (target.y - PITCH.centerY) * (player.band === "defence" ? .24 : .16);
-      soccerMoveToward(player, x, player.homeY + widthShift, dt, 187);
+      let x = player.homeX + lineShift;
+      if (possession && player.band === "forward") {
+        x = Math.min(x * direction + 32, offsideLine(player.team) - 14) * direction;
+      }
+      const flank = Math.sign(player.homeY - PITCH.centerY);
+      const widthShift = possession && player.band !== "defence" ? flank * 30 : (target.y - PITCH.centerY) * .24;
+      soccerMoveToward(player, inRange(x, PITCH.left + 44, PITCH.right - 44), player.homeY + widthShift, dt, 187);
     }
   }
 
-  function restartSoccer(team, x, y, label) {
+  function restartSoccer(team, x, y, label, kind) {
     match.status = label;
     match.pause = .75;
     restart = () => {
       const player = closestSoccer(sides[team], { x, y });
-      Object.assign(player, { x, y, vx: 0, vy: 0 });
-      Object.assign(match.ball, { x, y, owner: null, receiver: null, follow: false });
+      const direction = attackDirection(team);
+      Object.assign(player, { x: x - (kind ? direction * 13 : 0), y, vx: 0, vy: 0, facing: direction > 0 ? 0 : Math.PI });
+      Object.assign(match.ball, { x, y, owner: null, follow: false, offside: [], restartTaker: null, release: 0 });
       soccerPossession(player);
       if (!team) match.controlled = player;
+      if (!kind) return;
+
+      const automatic = team || kind === "corner" || kind === "throw" || kind === "goal-kick";
+      match.setPiece = { team, kind, wait: automatic ? 1.1 : Infinity };
+      if (automatic) {
+        match.status = team ? `${label} · ${match.clubs[team].name}` : label;
+      } else {
+        const instruction = kind === "penalty" ? "Aim and shoot" : kind === "indirect" ? "Pass to restart" : "Shoot or pass";
+        match.status = `${label} · ${instruction}`;
+      }
+      for (const actor of match.players) Object.assign(actor, { vx: 0, vy: 0 });
+      if (kind === "penalty") {
+        const keeper = keepers[1 - team];
+        const goal = soccerGoal(team);
+        Object.assign(keeper, { x: goal, y: PITCH.centerY, facing: direction > 0 ? Math.PI : 0 });
+        let spot = 0;
+        for (const actor of outfield) {
+          if (actor === player) continue;
+          const ahead = (actor.x - x) * direction >= 0;
+          const inBox = Math.abs(actor.x - goal) <= PITCH.penaltyDepth && Math.abs(actor.y - y) <= penaltyHalfWidth;
+          if (!ahead && !inBox && soccerDistance(actor, match.ball) >= PITCH.circleRadius) continue;
+          actor.x = goal - direction * (PITCH.penaltySpot + PITCH.circleRadius + 11 + Math.floor(spot / 12) * 26);
+          actor.y = PITCH.centerY + (spot % 12 - 5.5) * 29;
+          spot++;
+        }
+      } else if (kind === "direct" || kind === "indirect") {
+        for (const actor of sides[1 - team]) {
+          if (soccerDistance(actor, match.ball) >= PITCH.circleRadius) continue;
+          const retreat = x - attackDirection(actor.team) * PITCH.circleRadius;
+          actor.x = inRange(retreat, PITCH.left + 11, PITCH.right - 11);
+          const across = Math.sqrt(Math.max(0, PITCH.circleRadius ** 2 - (actor.x - x) ** 2));
+          const side = y < PITCH.top + across ? 1 : y > PITCH.bottom - across ? -1 : Math.sign(actor.y - y) || 1;
+          if (across) actor.y = y + across * side;
+        }
+      }
     };
+  }
+
+  function takeSoccerSetPiece(aim, pass = false) {
+    const { setPiece, ball } = match;
+    const player = ball.owner;
+    const { team, kind } = setPiece;
+    const goal = soccerGoal(team);
+    const direction = attackDirection(team);
+    if (kind === "penalty") {
+      if (pass) return;
+      const y = aim?.y ?? PITCH.centerY + (random() < .5 ? -27 : 27);
+      releaseSoccer(player, { x: goal + direction * 4, y }, 995);
+    } else if (!pass && kind === "direct" && (!team || Math.abs(ball.x - goal) < 260)) {
+      const side = keepers[1 - team].y > PITCH.centerY ? -1 : 1;
+      releaseSoccer(player, aim ?? { x: goal + direction * 4, y: PITCH.centerY + side * 25 }, 856);
+    } else {
+      const receiver = aim ? closestSoccer(sides[team], aim, player) : pickSoccerPass(player, true);
+      passSoccer(player, receiver ?? closestSoccer(sides[team], ball, player));
+    }
+  }
+
+  function soccerTackle(defender, victim) {
+    const { ball } = match;
+    defender.tackleAt = match.phase + .65;
+    if (!victim || victim.keeper) return;
+    const dx = victim.x - defender.x;
+    const dy = victim.y - defender.y;
+    const forwardX = Math.cos(victim.facing);
+    const forwardY = Math.sin(victim.facing);
+    const behind = dx * forwardX + dy * forwardY > Math.hypot(dx, dy) * .75;
+    if (defender !== match.controlled && behind && random() >= .08) return;
+    const ballDistance = Math.hypot(dx + forwardX * 13, dy + forwardY * 13);
+    if (!behind && ballDistance < 31 && ball.owner === victim) {
+      soccerPossession(defender);
+      return;
+    }
+    const ownGoal = soccerGoal(victim.team);
+    const inBox = Math.abs(victim.x - ownGoal) <= PITCH.penaltyDepth && Math.abs(victim.y - PITCH.centerY) <= penaltyHalfWidth;
+    if (inBox) {
+      restartSoccer(victim.team, ownGoal - attackDirection(victim.team) * PITCH.penaltySpot, PITCH.centerY, "Penalty", "penalty");
+    } else {
+      restartSoccer(victim.team, victim.x, victim.y, "Foul · Direct free kick", "direct");
+    }
   }
 
   function advanceSoccerBall(dt) {
@@ -162,13 +347,17 @@ export function createSoccerMatch(random = Math.random) {
         return;
       }
       if (!carrier.recover) {
-        const defender = closestSoccer(outfield.filter(actor => actor.team !== carrier.team && actor !== match.controlled && !actor.recover), carrier);
-        if (defender && soccerDistance(defender, carrier) < 23) {
+        const defender = closestSoccer(sides[1 - carrier.team].filter(
+          actor => actor !== match.controlled && !actor.recover && actor.tackleAt <= match.phase,
+        ), carrier);
+        if (defender && soccerDistance(defender, carrier) < 24) {
           const dx = carrier.x - defender.x;
           const dy = carrier.y - defender.y;
           const closing = (defender.vx - carrier.vx) * dx + (defender.vy - carrier.vy) * dy;
-          const behind = dx * Math.cos(carrier.facing) + dy * Math.sin(carrier.facing);
-          if (closing > 620 && behind < Math.hypot(dx, dy) * .82) soccerPossession(defender);
+          if (closing > 620) {
+            soccerTackle(defender, carrier);
+            if (match.pause) return;
+          }
         }
       }
     } else {
@@ -179,11 +368,15 @@ export function createSoccerMatch(random = Math.random) {
       ball.vy *= Math.exp(-.91 * dt);
       const keeper = keepers.find(actor => soccerDistance(actor, ball) < 16 && speed > 28 && ball.vx * attackDirection(actor.team) < 0);
       if (keeper && ball.x > PITCH.left && ball.x < PITCH.right) {
-        Object.assign(ball, { vx: attackDirection(keeper.team) * 315, vy: ball.y > PITCH.centerY ? 142 : -142, lastTeam: keeper.team, receiver: null, follow: false, release: .12 });
+        Object.assign(ball, {
+          vx: attackDirection(keeper.team) * 315, vy: ball.y > PITCH.centerY ? 142 : -142, lastTeam: keeper.team,
+          receiver: null, follow: false, release: .12, needsTouch: false, restartTaker: null, lastKicker: null, penalty: false,
+        });
       }
       if (!ball.release && ball.x > PITCH.left && ball.x < PITCH.right && ball.y > PITCH.top && ball.y < PITCH.bottom) {
         const receiver = closestSoccer(outfield, ball);
         if (soccerDistance(receiver, ball) < (speed > 360 ? 14 : 19)) soccerPossession(receiver);
+        if (match.pause) return;
       }
     }
 
@@ -193,21 +386,21 @@ export function createSoccerMatch(random = Math.random) {
       const line = side ? PITCH.right : PITCH.left;
       const atLine = ball.x === beforeX ? 1 : inRange((line - beforeX) / (ball.x - beforeX), 0, 1);
       const crossingY = beforeY + (ball.y - beforeY) * atLine;
-      if (Math.abs(crossingY - PITCH.centerY) < PITCH.goalHalf - 4) {
+      if (Math.abs(crossingY - PITCH.centerY) < PITCH.goalHalf - 4 && !ball.needsTouch) {
         const team = 1 - defending;
         match.score[team]++;
         match.pause = 1.65;
-        match.status = team ? "Goal for the visitors" : "Goal for your team";
+        match.status = `Goal for ${match.clubs[team].name}`;
         restart = () => lineupSoccer(defending);
         ball.x = line + (side ? 9 : -9);
         ball.y = crossingY;
       } else if (ball.lastTeam === defending) {
-        restartSoccer(1 - defending, line + (side ? -13 : 13), crossingY < PITCH.centerY ? PITCH.top + 13 : PITCH.bottom - 13, "Corner kick");
+        restartSoccer(1 - defending, line + (side ? -6 : 6), crossingY < PITCH.centerY ? PITCH.top + 6 : PITCH.bottom - 6, "Corner kick", "corner");
       } else {
-        restartSoccer(defending, line + (side ? -81 : 81), PITCH.centerY, "Goal kick");
+        restartSoccer(defending, line + (side ? -PITCH.goalAreaDepth : PITCH.goalAreaDepth), PITCH.centerY, "Goal kick", "goal-kick");
       }
     } else if (ball.y < PITCH.top || ball.y > PITCH.bottom) {
-      restartSoccer(1 - ball.lastTeam, inRange(ball.x, PITCH.left + 14, PITCH.right - 14), ball.y < PITCH.top ? PITCH.top + 13 : PITCH.bottom - 13, "Throw-in");
+      restartSoccer(1 - ball.lastTeam, inRange(ball.x, PITCH.left + 14, PITCH.right - 14), ball.y < PITCH.top ? PITCH.top : PITCH.bottom, "Throw-in", "throw");
     }
   }
 
@@ -219,11 +412,16 @@ export function createSoccerMatch(random = Math.random) {
       if (match.pause) {
         match.pause = Math.max(0, match.pause - dt);
         if (!match.pause) {
+          match.status = "";
           if (restart) restart();
           else lineupSoccer(0);
           restart = null;
-          match.status = "";
         }
+        return;
+      }
+      if (match.setPiece) {
+        match.setPiece.wait -= dt;
+        if (match.setPiece.wait <= 0) takeSoccerSetPiece();
         return;
       }
       match.time = Math.max(0, match.time - dt);
@@ -261,7 +459,8 @@ export function createSoccerMatch(random = Math.random) {
         const shot = !ball.owner && ball.vx * attackDirection(keeper.team) < -165 && arrival > 0 && arrival < .46;
         const trackingY = ball.owner ? target.y : ball.y + ball.vy * (shot ? arrival * .92 : .06);
         const reach = PITCH.goalHalf - 8;
-        soccerMoveToward(keeper, keeper.homeX, inRange(trackingY, PITCH.centerY - reach, PITCH.centerY + reach), dt, shot ? 207 : 119);
+        const keeperX = ball.penalty && shot ? keeper.x : keeper.homeX;
+        soccerMoveToward(keeper, keeperX, inRange(trackingY, PITCH.centerY - reach, PITCH.centerY + reach), dt, shot ? 207 : 119);
       }
       advanceSoccerBall(dt);
       spaceSoccerPlayers(match.players);
@@ -271,20 +470,29 @@ export function createSoccerMatch(random = Math.random) {
     },
     shoot(aim) {
       if (match.pause || match.ended || match.ball.owner !== match.controlled) return;
+      if (match.setPiece) {
+        if (match.setPiece.kind !== "indirect") takeSoccerSetPiece(aim);
+        return;
+      }
       releaseSoccer(match.controlled, aim ?? { x: soccerGoal(0) + attackDirection(0) * 4, y: PITCH.centerY }, 856);
     },
     pass(aim) {
       if (match.pause || match.ended || match.ball.owner !== match.controlled) return;
-      passSoccer(match.controlled, aim ?? { x: match.controlled.x + attackDirection(0) * 150, y: match.controlled.y });
+      if (match.setPiece) {
+        takeSoccerSetPiece(aim, true);
+        return;
+      }
+      const target = closestSoccer(sides[0], aim ?? { x: match.controlled.x + attackDirection(0) * 150, y: match.controlled.y }, match.controlled);
+      passSoccer(match.controlled, target);
     },
     tackle() {
       const { ball, controlled } = match;
-      if (match.pause || match.ended || controlled.recover || ball.owner?.team !== 1) return;
-      if (soccerDistance(controlled, ball.owner) < 33) soccerPossession(controlled);
-      else controlled.recover = .22;
+      if (match.pause || match.setPiece || match.ended || controlled.recover || controlled.tackleAt > match.phase) return;
+      const opponent = ball.owner?.team === 1 ? ball.owner : !ball.owner && ball.release > 0 && ball.lastKicker?.team === 1 ? ball.lastKicker : null;
+      soccerTackle(controlled, opponent && soccerDistance(controlled, opponent) < 30 ? opponent : null);
     },
     switchPlayer() {
-      if (match.pause || match.ended || match.ball.owner === match.controlled) return;
+      if (match.pause || match.setPiece || match.ended || match.ball.owner === match.controlled) return;
       match.controlled = closestSoccer(sides[0], match.ball);
     },
   };

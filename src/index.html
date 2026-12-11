@@ -327,9 +327,9 @@
       <div class="soccer-game">
         <header class="soccer-hud">
           <div class="soccer-scoreboard" aria-label="Match score and time" role="group">
-            <span class="soccer-home" aria-label="Your team">HOME</span>
+            <span class="soccer-club" data-soccer-club><b>HOME</b><small></small></span>
             <div class="soccer-score"><b data-soccer-score>0 – 0</b><div class="soccer-clock"><time>1:00</time><small data-soccer-half>1st half</small></div></div>
-            <span class="soccer-away" aria-label="Visitors">AWAY</span>
+            <span class="soccer-club" data-soccer-club><b>AWAY</b><small></small></span>
           </div>
           <div class="soccer-navigation">
             <button type="button" data-soccer-list aria-haspopup="dialog">Education record</button>
@@ -337,7 +337,7 @@
           </div>
         </header>
         <div class="soccer-arena">
-          <canvas tabindex="0" aria-label="Eleven-a-side soccer pitch. You control the blue team." aria-describedby="soccer-keys"></canvas>
+          <canvas tabindex="0" aria-label="Eleven-a-side soccer pitch" aria-describedby="soccer-keys"></canvas>
           <p class="soccer-note" role="status" hidden></p>
         </div>
         <div class="soccer-control-bar">
