@@ -501,10 +501,12 @@ export function initializeHockeySkills(chapter, sound) {
     if (advantage.textContent !== strength) advantage.textContent = strength;
     advantage.toggleAttribute("hidden", !strength);
     const puckLoose = !match.puck.owner && match.looseUntil > match.elapsed;
+    const tactic = match.tactic?.until > match.elapsed
+      ? `${HOCKEY_TEAMS[match.tactic.team].short} · ${match.tactic.label}` : "";
     const status = match.message || (match.delayedPenalty ? "Delayed penalty" : match.offside !== null
       ? `${HOCKEY_TEAMS[match.offside].short} delayed offside · Tag up`
       : puckLoose ? "Puck knocked loose"
-      : nearby ? `Nearby skill · ${skills[nearby.skill].name}` : "");
+      : tactic || (nearby ? `Nearby skill · ${skills[nearby.skill].name}` : ""));
     if (status !== announcer) {
       announcer = status;
       note.textContent = status;
