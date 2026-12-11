@@ -238,8 +238,23 @@
               </dl>
             </section>
             <section class="paper-content chapter" data-book-page="education" aria-labelledby="education">
-              <header class="chapter-heading"><h2 id="education" tabindex="-1">Education</h2></header>
-              <p>This page is for my program, relevant coursework, and academic highlights.</p>
+              <header class="chapter-heading soccer-heading">
+                <h2 id="education" tabindex="-1">Education</h2>
+                <p>John Abbott College</p>
+              </header>
+              <div class="soccer-launch" data-soccer-launch hidden>
+                <button class="soccer-entry" type="button" aria-haspopup="dialog">
+                  <canvas width="960" height="540" aria-hidden="true"></canvas>
+                  <span class="game-invitation">Step onto the pitch</span>
+                </button>
+                <button class="soccer-list-link" type="button" data-soccer-list aria-haspopup="dialog">Education record</button>
+              </div>
+              <dl class="soccer-catalog" data-soccer-catalog>
+                <div><dt>Computer Science Technology</dt><dd>I study Computer Science Technology at John Abbott College.</dd></div>
+                <div><dt>Software and game development</dt><dd>My studies include software development and game programming. I’ve also built MythoBattle, a browser-based fighting game.</dd></div>
+                <div><dt>Web applications and databases</dt><dd>My coursework includes web application development and databases.</dd></div>
+                <div><dt>Computer systems</dt><dd>My program covers networking, operating systems, security, and technical support.</dd></div>
+              </dl>
             </section>
             <section class="paper-content chapter" data-book-page="interests" aria-labelledby="interests">
               <header class="chapter-heading"><h2 id="interests" tabindex="-1">Off the Clock</h2></header>
@@ -307,6 +322,50 @@
         <button type="button" data-hockey-skill-close aria-label="Close skills">×</button>
       </header>
       <div data-hockey-skill-content></div>
+    </dialog>
+    <dialog class="soccer-dialog" data-soccer-dialog aria-label="Education soccer match">
+      <div class="soccer-game">
+        <header class="soccer-hud">
+          <div class="soccer-scoreboard" aria-label="Match score and time" role="group">
+            <span class="soccer-home" aria-label="Your team">HOME</span>
+            <div class="soccer-score"><b data-soccer-score>0 – 0</b><time>1:15</time></div>
+            <span class="soccer-away" aria-label="Visitors">AWAY</span>
+          </div>
+          <div class="soccer-navigation">
+            <button type="button" data-soccer-list aria-haspopup="dialog">Education record</button>
+            <button type="button" data-soccer-close>Back to book</button>
+          </div>
+        </header>
+        <div class="soccer-arena">
+          <canvas tabindex="0" aria-label="Five-a-side soccer pitch. You control the blue team." aria-describedby="soccer-keys"></canvas>
+          <p class="soccer-note" role="status" hidden></p>
+        </div>
+        <div class="soccer-control-bar">
+          <div class="soccer-dpad" role="group" aria-label="Move">
+            <button type="button" data-soccer-direction="up" aria-label="Move up">↑</button>
+            <button type="button" data-soccer-direction="left" aria-label="Move left">←</button>
+            <button type="button" data-soccer-direction="down" aria-label="Move down">↓</button>
+            <button type="button" data-soccer-direction="right" aria-label="Move right">→</button>
+          </div>
+          <div class="soccer-actions">
+            <button type="button" data-soccer-action="z" aria-keyshortcuts="Z">Switch</button>
+            <button type="button" data-soccer-action="c" aria-keyshortcuts="C">Tackle</button>
+            <button type="button" data-soccer-action="x" aria-keyshortcuts="X">Pass</button>
+            <button type="button" data-soccer-action=" " aria-keyshortcuts="Space">Shoot</button>
+            <button type="button" data-soccer-action="Enter" data-soccer-read aria-keyshortcuts="Enter" disabled>Read marker</button>
+            <button type="button" data-soccer-replay hidden>Play again</button>
+          </div>
+          <p id="soccer-keys">Arrows/WASD move · Click/tap to aim · Space shoot · X pass · C tackle · Z switch · Enter at a gold marker</p>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="soccer-details" data-soccer-details aria-labelledby="soccer-record-title">
+      <header>
+        <h2 id="soccer-record-title" tabindex="-1">Education record</h2>
+        <button type="button" data-soccer-details-close aria-label="Close education record">×</button>
+      </header>
+      <div class="soccer-record"></div>
+      <button type="button" data-soccer-all hidden>All education</button>
     </dialog>
   </body>
 </html>

@@ -815,8 +815,8 @@ h1:focus, h2:focus { outline: none; }
 }
 .project-fallback ul { margin: 0; padding-inline-start: 1.2rem; }
 
-.hockey-heading p { color: #6a4730; font-size: clamp(.8rem, 1.7vw, 1.1rem); }
-.hockey-launch {
+:is(.hockey-heading, .soccer-heading) p { color: #6a4730; font-size: clamp(.8rem, 1.7vw, 1.1rem); }
+:is(.hockey-launch, .soccer-launch) {
   display: grid;
   justify-self: center;
   justify-items: center;
@@ -824,7 +824,7 @@ h1:focus, h2:focus { outline: none; }
   width: min(100%, max(9rem, calc((100dvh - 12.85rem) * 1.78)));
   margin-block-start: 2.85rem;
 }
-.hockey-entry {
+:is(.hockey-entry, .soccer-entry) {
   position: relative;
   width: 100%;
   padding: 0;
@@ -834,14 +834,14 @@ h1:focus, h2:focus { outline: none; }
   box-shadow: 0 3px 12px #4d281b55;
   cursor: pointer;
 }
-.hockey-entry :is(canvas, img) {
+:is(.hockey-entry, .soccer-entry) :is(canvas, img) {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
   border-radius: 3px;
 }
-.hockey-list-link {
+:is(.hockey-list-link, .soccer-list-link) {
   min-height: 30px;
   padding: .22rem .65rem;
   border: 0;
@@ -852,12 +852,12 @@ h1:focus, h2:focus { outline: none; }
   text-underline-offset: .2em;
   cursor: pointer;
 }
-.hockey-catalog { max-height: min(50dvh, 33rem); margin-block: .3rem 0; overflow: auto; }
-.hockey-catalog div + div { margin-block-start: .55rem; }
-.hockey-catalog dt { font-weight: 600; }
-.hockey-catalog dd { margin: 0; }
+:is(.hockey-catalog, .soccer-catalog) { max-height: min(50dvh, 33rem); margin-block: .3rem 0; overflow: auto; }
+:is(.hockey-catalog, .soccer-catalog) div + div { margin-block-start: .55rem; }
+:is(.hockey-catalog, .soccer-catalog) dt { font-weight: 600; }
+:is(.hockey-catalog, .soccer-catalog) dd { margin: 0; }
 
-.hockey-dialog {
+:is(.hockey-dialog, .soccer-dialog) {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -872,15 +872,15 @@ h1:focus, h2:focus { outline: none; }
   color: #f3f2eb;
   font: .9rem/1.3 var(--sans);
 }
-.hockey-dialog::backdrop { background: #080d18ba; }
-.hockey-game {
+:is(.hockey-dialog, .soccer-dialog)::backdrop { background: #080d18ba; }
+:is(.hockey-game, .soccer-game) {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
   transform-origin: top left;
   background: #101823;
 }
-.hockey-hud, .hockey-control-bar {
+.hockey-hud, :is(.hockey-control-bar, .soccer-control-bar) {
   display: grid;
   align-items: center;
   gap: clamp(.45rem, 2vw, 1.4rem);
@@ -893,13 +893,54 @@ h1:focus, h2:focus { outline: none; }
 }
 .hockey-team { padding-inline-start: .6em; border-inline-start: .25em solid #e06072; }
 .hockey-team[data-team="1"] { border-color: #38c9b7; }
+.soccer-game { background: #111d21; }
+.soccer-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: clamp(.35rem, 1dvh, .8rem) clamp(.45rem, 2vw, 1.55rem);
+  background: #19282a;
+  border-bottom: 1px solid #45594f;
+}
+.soccer-scoreboard {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #526661;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.soccer-scoreboard span {
+  display: grid;
+  place-items: center;
+  padding-inline: .5em;
+  font-size: .7em;
+  letter-spacing: .05em;
+  font-weight: 700;
+}
+.soccer-home { background: #245d77; }
+.soccer-away { background: #98444a; }
+.soccer-score { display: grid; place-items: center; padding: .16em .5em; white-space: nowrap; }
+.soccer-score time { color: #ddc28c; font: .82em var(--sans); }
+.soccer-control-bar { background: #19282a; }
+.soccer-record dl { margin: .6rem 0 0; }
+.soccer-record dl div { padding: .55rem 0; }
+.soccer-record dl div + div { border-top: 1px solid #b9946759; }
+.soccer-record dt { font-weight: 700; }
+.soccer-record dd { margin: .12rem 0 0; }
+@media (max-width: 420px) {
+  .soccer-hud { font-size: .76rem; }
+  .soccer-scoreboard span { padding-inline: .34em; }
+  .soccer-hud .soccer-navigation button { padding-inline: .35em; }
+}
 .hockey-scoreboard {
   position: absolute;
   clip-path: inset(50%);
 }
-.hockey-navigation, .hockey-actions, .hockey-dpad { display: flex; align-items: center; gap: .3rem; }
-.hockey-navigation { justify-content: end; }
-.hockey-dialog button {
+:is(.hockey-navigation, .soccer-navigation), :is(.hockey-actions, .soccer-actions), :is(.hockey-dpad, .soccer-dpad) { display: flex; align-items: center; gap: .3rem; }
+:is(.hockey-navigation, .soccer-navigation) { justify-content: end; }
+:is(.hockey-dialog, .soccer-dialog) button {
   min-height: 36px;
   padding: .25em .6em;
   border: 1px solid #607189;
@@ -909,14 +950,14 @@ h1:focus, h2:focus { outline: none; }
   font: inherit;
   cursor: pointer;
 }
-.hockey-dialog button:disabled { opacity: .65; cursor: default; }
-.hockey-dialog button:hover:not(:disabled) { background: #374f68; }
-.hockey-dialog button:focus-visible, .hockey-arena canvas:focus-visible {
+:is(.hockey-dialog, .soccer-dialog) button:disabled { opacity: .65; cursor: default; }
+:is(.hockey-dialog, .soccer-dialog) button:hover:not(:disabled) { background: #374f68; }
+:is(.hockey-dialog, .soccer-dialog) button:focus-visible, :is(.hockey-arena, .soccer-arena) canvas:focus-visible {
   outline: 2px solid #f1bb5b;
   outline-offset: -2px;
 }
-.hockey-arena { position: relative; min-height: 0; }
-.hockey-arena canvas {
+:is(.hockey-arena, .soccer-arena) { position: relative; min-height: 0; }
+:is(.hockey-arena, .soccer-arena) canvas {
   position: absolute;
   inset: 0;
   display: block;
@@ -938,7 +979,7 @@ h1:focus, h2:focus { outline: none; }
   background: #191725ed;
   pointer-events: none;
 }
-.hockey-match-note {
+:is(.hockey-match-note, .soccer-note) {
   position: absolute;
   z-index: 1;
   bottom: .55rem;
@@ -954,21 +995,21 @@ h1:focus, h2:focus { outline: none; }
   background: #152030f5;
   pointer-events: none;
 }
-.hockey-control-bar {
+:is(.hockey-control-bar, .soccer-control-bar) {
   grid-template-columns: auto auto minmax(0, 1fr);
   border-top: 1px solid #3e5061;
 }
-.hockey-dpad { touch-action: none; }
-.hockey-dpad button { min-width: 36px; }
-.hockey-actions { flex-wrap: wrap; }
-.hockey-actions [data-hockey-interact]:enabled {
+:is(.hockey-dpad, .soccer-dpad) { touch-action: none; }
+:is(.hockey-dpad, .soccer-dpad) button { min-width: 36px; }
+:is(.hockey-actions, .soccer-actions) { flex-wrap: wrap; }
+:is(.hockey-actions, .soccer-actions) :is([data-hockey-interact], [data-soccer-read]):enabled {
   border-color: #edc479;
   color: #1e2530;
   background: #f0c274;
 }
-.hockey-control-bar p { justify-self: end; margin: 0; color: #d1d9df; text-align: right; }
+:is(.hockey-control-bar, .soccer-control-bar) p { justify-self: end; margin: 0; color: #d1d9df; text-align: right; }
 
-.hockey-skill-dialog {
+:is(.hockey-skill-dialog, .soccer-details) {
   width: min(32rem, calc(100% - 1.5rem));
   max-height: 85dvh;
   padding: clamp(.75rem, 3vw, 1.6rem);
@@ -979,12 +1020,12 @@ h1:focus, h2:focus { outline: none; }
   box-shadow: 0 12px 48px #10080580;
   font: 1.07rem/1.35 var(--serif);
 }
-.hockey-skill-dialog::backdrop { background: #111a29b0; }
-.hockey-skill-dialog header { display: flex; justify-content: space-between; align-items: start; gap: .6rem; }
-.hockey-skill-dialog h2 { margin: 0; font: 400 clamp(1.45rem, 4vw, 2rem)/1.15 var(--serif); }
-.hockey-skill-dialog h2:focus { outline: none; }
-.hockey-skill-dialog p { margin: .75rem 0; }
-.hockey-skill-dialog button {
+:is(.hockey-skill-dialog, .soccer-details)::backdrop { background: #111a29b0; }
+:is(.hockey-skill-dialog, .soccer-details) header { display: flex; justify-content: space-between; align-items: start; gap: .6rem; }
+:is(.hockey-skill-dialog, .soccer-details) h2 { margin: 0; font: 400 clamp(1.45rem, 4vw, 2rem)/1.15 var(--serif); }
+:is(.hockey-skill-dialog, .soccer-details) h2:focus { outline: none; }
+:is(.hockey-skill-dialog, .soccer-details) p { margin: .75rem 0; }
+:is(.hockey-skill-dialog, .soccer-details) button {
   min-height: 37px;
   padding: .25rem .55rem;
   border: 1px solid #a57f56;
@@ -994,9 +1035,9 @@ h1:focus, h2:focus { outline: none; }
   font: inherit;
   cursor: pointer;
 }
-.hockey-skill-dialog button:hover { background: #fff4d8; }
-.hockey-skill-dialog header button { min-width: 37px; line-height: 1; }
-.hockey-skill-dialog ul {
+:is(.hockey-skill-dialog, .soccer-details) button:hover { background: #fff4d8; }
+:is(.hockey-skill-dialog, .soccer-details) header button { min-width: 37px; line-height: 1; }
+:is(.hockey-skill-dialog, .soccer-details) ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .38rem;
@@ -1004,33 +1045,33 @@ h1:focus, h2:focus { outline: none; }
   padding: 0;
   list-style: none;
 }
-.hockey-skill-dialog li button { width: 100%; text-align: start; }
+:is(.hockey-skill-dialog, .soccer-details) li button { width: 100%; text-align: start; }
 
 @media (max-width: 760px) {
-  .hockey-control-bar { grid-template-columns: auto minmax(0, 1fr); gap: .35rem .65rem; }
-  .hockey-control-bar p { grid-column: 1 / -1; justify-self: center; text-align: center; font-size: .74rem; }
-  .hockey-actions { justify-content: end; }
+  :is(.hockey-control-bar, .soccer-control-bar) { grid-template-columns: auto minmax(0, 1fr); gap: .35rem .65rem; }
+  :is(.hockey-control-bar, .soccer-control-bar) p { grid-column: 1 / -1; justify-self: center; text-align: center; font-size: .74rem; }
+  :is(.hockey-actions, .soccer-actions) { justify-content: end; }
 }
 @media (max-width: 510px) {
-  .hockey-control-bar { grid-template-columns: minmax(0, 1fr); }
-  .hockey-dpad, .hockey-actions { justify-content: center; }
+  :is(.hockey-control-bar, .soccer-control-bar) { grid-template-columns: minmax(0, 1fr); }
+  :is(.hockey-dpad, .soccer-dpad), :is(.hockey-actions, .soccer-actions) { justify-content: center; }
 }
 @media (max-width: 640px) {
-  .reading-page [data-book-page="skills"] { padding-block: clamp(.3rem, 2dvh, 1.2rem); }
-  .hockey-launch { width: min(100%, max(7rem, calc((100dvh - 20.85rem) * 1.78))); }
+  .reading-page :is([data-book-page="skills"], [data-book-page="education"]) { padding-block: clamp(.3rem, 2dvh, 1.2rem); }
+  :is(.hockey-launch, .soccer-launch) { width: min(100%, max(7rem, calc((100dvh - 20.85rem) * 1.78))); }
   .hockey-hud { gap: .36rem .55rem; }
   .hockey-team { font-size: .8rem; }
-  .hockey-navigation button { white-space: nowrap; }
-  .hockey-dialog button { font-size: .78rem; }
-  .hockey-navigation button[data-sound-toggle] { min-width: 31px; font-size: 0; }
-  .hockey-navigation button[data-sound-toggle]::before { content: "🔊"; font-size: .9rem; }
-  .hockey-navigation button[data-sound-toggle][aria-pressed="false"]::before { content: "🔇"; }
+  :is(.hockey-navigation, .soccer-navigation) button { white-space: nowrap; }
+  :is(.hockey-dialog, .soccer-dialog) button { font-size: .78rem; }
+  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle] { min-width: 31px; font-size: 0; }
+  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle]::before { content: "🔊"; font-size: .9rem; }
+  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle][aria-pressed="false"]::before { content: "🔇"; }
 }
 @media (max-width: 360px) {
-  .hockey-navigation button { padding-inline: .3em; }
-  .hockey-dpad button { min-width: 30px; padding-inline: .2em; }
-  .hockey-actions { gap: .2rem; }
-  .hockey-skill-dialog ul { grid-template-columns: 1fr; }
+  :is(.hockey-navigation, .soccer-navigation) button { padding-inline: .3em; }
+  :is(.hockey-dpad, .soccer-dpad) button { min-width: 30px; padding-inline: .2em; }
+  :is(.hockey-actions, .soccer-actions) { gap: .2rem; }
+  :is(.hockey-skill-dialog, .soccer-details) ul { grid-template-columns: 1fr; }
 }
 @media (max-height: 450px) {
   .hockey-hud { grid-template-columns: minmax(0, 1fr) auto auto; }
