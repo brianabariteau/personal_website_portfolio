@@ -9,6 +9,7 @@ export const EDUCATION_MARKERS = [
 ];
 
 const soccerHalfDuration = 60;
+const soccerCardHold = 1.05;
 const soccerClubs = [
   { name: "Bayern Munich FC", code: "BAY", home: "#b8183d", away: "#f4ece4", trim: "#df3352" },
   { name: "FC Barcelona", code: "BAR", home: "#263a8b", away: "#e9d778", trim: "#a72b58" },
@@ -40,10 +41,11 @@ const inRange = (value, min, max) => Math.max(min, Math.min(max, value));
 export function createSoccerMatch(random = Math.random, onEvent) {
   const home = Math.floor(random() * soccerClubs.length);
   const visitor = Math.floor(random() * (soccerClubs.length - 1));
+  const referee = { booking: null };
   const match = {
     clubs: [soccerClubs[home], soccerClubs[visitor + Number(visitor >= home)]],
     players: [], score: [0, 0], ball: {}, time: soccerHalfDuration, half: 1, pause: .8,
-    status: "Kick-off", ended: false, phase: 0, setPiece: null, card: null,
+    status: "Kick-off", ended: false, phase: 0, setPiece: null, card: null, referee,
   };
   let restart;
   for (const team of [0, 1]) {
@@ -75,6 +77,7 @@ export function createSoccerMatch(random = Math.random, onEvent) {
       });
     }
     const taker = sides[team][0];
+    Object.assign(referee, { x: PITCH.centerX - 82, y: PITCH.centerY + 104, vx: 0, vy: 0, facing: -Math.PI / 3 });
     match.setPiece = null;
     Object.assign(match.ball, {
       x: PITCH.centerX, y: PITCH.centerY, vx: 0, vy: 0, owner: null, lastTeam: team, release: 0,
@@ -85,6 +88,41 @@ export function createSoccerMatch(random = Math.random, onEvent) {
       soccerPossession(taker);
       if (!team) match.controlled = taker;
     }
+  }
+
+  function followSoccerPlay(target, dt) {
+    const team = match.ball.owner?.team ?? match.ball.lastTeam;
+    const x = target.x - attackDirection(team) * 82;
+    const y = PITCH.centerY + (target.y - PITCH.centerY) * .7 + 97;
+    soccerMoveToward(referee, inRange(x, PITCH.left + 24, PITCH.right - 24), inRange(y, PITCH.top + 24, PITCH.bottom - 24), dt, 232);
+  }
+
+  function showSoccerCard(dt) {
+    const card = referee.booking;
+    if (card.shownAt !== null) {
+      if (match.phase >= card.shownAt + soccerCardHold) referee.booking = null;
+      return;
+    }
+
+    const dx = card.officialX - referee.x;
+    const dy = card.officialY - referee.y;
+    const distance = Math.hypot(dx, dy);
+    const step = Math.min(distance, dt * Math.min(365, 95 + distance * 4));
+    if (step < distance) {
+      referee.vx = dx / distance * step / dt;
+      referee.vy = dy / distance * step / dt;
+      referee.x += referee.vx * dt;
+      referee.y += referee.vy * dt;
+      referee.facing = Math.atan2(dy, dx);
+      return;
+    }
+
+    Object.assign(referee, {
+      x: card.officialX, y: card.officialY, vx: 0, vy: 0,
+      facing: Math.atan2(card.player.y - card.officialY, card.player.x - card.officialX),
+    });
+    card.shownAt = match.phase;
+    card.until = match.phase + 4;
   }
 
   function closestSoccer(players, point, exclude) {
@@ -247,7 +285,7 @@ export function createSoccerMatch(random = Math.random, onEvent) {
 
   function restartSoccer(team, x, y, label, kind) {
     match.status = label;
-    match.pause = .75;
+    match.pause = referee.booking ? .16 : .75;
     if (kind === "direct" || kind === "indirect" || kind === "penalty") emit("whistle");
     restart = () => {
       const player = closestSoccer(sides[team], { x, y });
@@ -321,7 +359,13 @@ export function createSoccerMatch(random = Math.random, onEvent) {
 
     const red = serious || player.booked;
     const reason = serious ? "Serious foul play" : red ? "Second yellow" : reckless ? "Reckless tackle" : "Persistent fouling";
-    match.card = { player, red, reason, until: match.phase + 4 };
+    const angle = Math.atan2(referee.y - player.y, referee.x - player.x);
+    match.card = {
+      player, red, reason, shownAt: null, until: 0,
+      officialX: inRange(player.x + Math.cos(angle) * 34, PITCH.left + 19, PITCH.right - 19),
+      officialY: inRange(player.y + Math.sin(angle) * 34, PITCH.top + 19, PITCH.bottom - 19),
+    };
+    referee.booking = match.card;
     player.booked = true;
     player.foulsSinceCard = 0;
     if (!red) return;
@@ -446,8 +490,12 @@ export function createSoccerMatch(random = Math.random, onEvent) {
   return {
     match,
     tick(dt, x, y) {
-      if (match.ended) return;
+      if (match.ended && !referee.booking) return;
       match.phase += dt;
+      if (referee.booking) {
+        showSoccerCard(dt);
+        return;
+      }
       if (match.pause) {
         match.pause = Math.max(0, match.pause - dt);
         if (!match.pause) {
@@ -481,6 +529,7 @@ export function createSoccerMatch(random = Math.random, onEvent) {
       }
       const { ball } = match;
       const target = ball.owner ?? { x: ball.x + ball.vx * .16, y: ball.y + ball.vy * .16 };
+      followSoccerPlay(target, dt);
       for (const player of match.players) player.recover = Math.max(0, player.recover - dt);
       soccerMove(match.controlled, x, y, dt, ball.owner === match.controlled ? 232 : 264);
       for (const team of [0, 1]) {

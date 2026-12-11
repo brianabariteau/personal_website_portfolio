@@ -155,8 +155,67 @@ function paintStadium(ctx) {
   }
 }
 
+function paintSoccerReferee(ctx, referee, phase, rotate, animate) {
+  const booking = referee.booking;
+  const showing = booking && booking.shownAt !== null;
+  const stride = animate ? Math.sin(phase * 25) * Math.min(4.4, Math.hypot(referee.vx, referee.vy) * .03) : 0;
+  ctx.save();
+  ctx.translate(referee.x, referee.y);
+  ctx.fillStyle = "#071d22b8";
+  ctx.beginPath();
+  ctx.ellipse(1, 4, 13, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.rotate(referee.facing);
+  ctx.fillStyle = "#112128";
+  ctx.fillRect(-13 - stride, -6, 12, 4);
+  ctx.fillRect(-13 + stride, 2, 12, 4);
+  ctx.fillStyle = "#67eee2";
+  ctx.strokeStyle = "#12363c";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-7, -9, 13, 18, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#17353a";
+  ctx.fillRect(-4.5, -7, 2, 14);
+  ctx.fillStyle = "#c39574";
+  ctx.beginPath();
+  ctx.arc(5, 0, 4.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (showing) {
+    if (rotate) ctx.rotate(-Math.PI / 2);
+    const progress = animate ? Math.min(1, (phase - booking.shownAt) / .2) : 1;
+    const handY = -8 - 19 * Math.sin(progress * Math.PI / 2);
+    const lift = new Path2D();
+    lift.moveTo(6, -1);
+    lift.quadraticCurveTo(13, -5, 10, handY);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#153437";
+    ctx.lineWidth = 6;
+    ctx.stroke(lift);
+    ctx.strokeStyle = "#c39574";
+    ctx.lineWidth = 3.5;
+    ctx.stroke(lift);
+    ctx.translate(10, handY - 9);
+    ctx.rotate(.17);
+    ctx.fillStyle = booking.red ? "#ff485e" : "#ffe14f";
+    ctx.strokeStyle = "#322223";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-8, -10, 16, 20, 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function paintSoccer(ctx, background, game, { rotate = false, animate = true, aim = null, visited = new Set() } = {}) {
   const { match } = game;
+  const booking = match.referee.booking;
   ctx.save();
   if (rotate) {
     ctx.translate(PITCH.height, 0);
@@ -202,7 +261,9 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
     ctx.restore();
   }
 
-  for (const player of match.players) {
+  const dismissed = booking?.red ? booking.player : null;
+  const onPitch = dismissed ? [...match.players, dismissed] : match.players;
+  for (const player of onPitch) {
     const club = match.clubs[player.team];
     ctx.save();
     ctx.translate(player.x, player.y);
@@ -217,7 +278,15 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
       ctx.arc(0, 0, 13.2, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (player.booked) {
+    if (player === booking?.player) {
+      ctx.strokeStyle = booking.red ? "#ff6776" : "#ffe27b";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (player.booked) {
       ctx.save();
       if (rotate) ctx.rotate(-Math.PI / 2);
       ctx.fillStyle = "#ffdc5d";
@@ -228,7 +297,7 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
       ctx.restore();
     }
     ctx.rotate(player.facing);
-    const stride = animate ? Math.sin(match.phase * 22 + player.role) * Math.min(3.7, Math.hypot(player.vx, player.vy) * .03) : 0;
+    const stride = animate && !booking ? Math.sin(match.phase * 22 + player.role) * Math.min(3.7, Math.hypot(player.vx, player.vy) * .03) : 0;
     ctx.fillStyle = player.team ? club.away : "#172127";
     ctx.fillRect(-9 - stride, -7, 8, 4);
     ctx.fillRect(-9 + stride, 3, 8, 4);
@@ -262,6 +331,7 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
   ctx.strokeStyle = "#263531";
   ctx.lineWidth = 1.3;
   ctx.stroke();
+  paintSoccerReferee(ctx, match.referee, match.phase, rotate, animate);
   ctx.restore();
 }
 
@@ -388,7 +458,7 @@ export function initializeSoccerEducation(chapter, audio) {
     const canKick = !match.pause && !match.ended && match.ball.owner === match.controlled;
     passButton.toggleAttribute("disabled", !canKick || match.setPiece?.kind === "penalty");
     shootButton.toggleAttribute("disabled", !canKick || match.setPiece?.kind === "indirect");
-    replay.hidden = !match.ended;
+    replay.hidden = !match.ended || Boolean(match.referee.booking);
     paintSoccer(liveContext, pitch, game, { rotate: portrait.matches, aim, visited, animate: !motionQuery.matches });
     animation = requestAnimationFrame(soccerFrame);
   }
