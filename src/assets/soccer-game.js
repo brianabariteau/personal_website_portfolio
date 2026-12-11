@@ -37,7 +37,7 @@ const soccerLineup = [
 const soccerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inRange = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function createSoccerMatch(random = Math.random) {
+export function createSoccerMatch(random = Math.random, onEvent) {
   const home = Math.floor(random() * soccerClubs.length);
   const visitor = Math.floor(random() * (soccerClubs.length - 1));
   const match = {
@@ -58,6 +58,7 @@ export function createSoccerMatch(random = Math.random) {
   const sides = [0, 1].map(team => outfield.filter(player => player.team === team));
   const attackDirection = team => (team ? -1 : 1) * (match.half === 1 ? 1 : -1);
   const soccerGoal = team => attackDirection(team) > 0 ? PITCH.right : PITCH.left;
+  const emit = (type, details) => onEvent?.({ type, ...details });
   const penaltyHalfWidth = PITCH.goalHalf + PITCH.penaltyDepth;
   lineupSoccer(0, false);
 
@@ -154,6 +155,7 @@ export function createSoccerMatch(random = Math.random) {
       match.setPiece = null;
       match.status = "";
     }
+    if (kind !== "throw") emit("kick", { strength: inRange(speed / 995, 0, 1) });
   }
 
   function passSoccer(player, target) {
@@ -244,6 +246,7 @@ export function createSoccerMatch(random = Math.random) {
   function restartSoccer(team, x, y, label, kind) {
     match.status = label;
     match.pause = .75;
+    if (kind === "direct" || kind === "indirect" || kind === "penalty") emit("whistle");
     restart = () => {
       const player = closestSoccer(sides[team], { x, y });
       const direction = attackDirection(team);
@@ -368,10 +371,14 @@ export function createSoccerMatch(random = Math.random) {
       ball.vy *= Math.exp(-.91 * dt);
       const keeper = keepers.find(actor => soccerDistance(actor, ball) < 16 && speed > 28 && ball.vx * attackDirection(actor.team) < 0);
       if (keeper && ball.x > PITCH.left && ball.x < PITCH.right) {
+        const goalLine = soccerGoal(1 - keeper.team);
+        const goalY = ball.y + ball.vy / ball.vx * (goalLine - ball.x);
+        const bigSave = speed >= 330 && Math.abs(goalY - PITCH.centerY) < PITCH.goalHalf - 4 && !ball.needsTouch;
         Object.assign(ball, {
           vx: attackDirection(keeper.team) * 315, vy: ball.y > PITCH.centerY ? 142 : -142, lastTeam: keeper.team,
           receiver: null, follow: false, release: .12, needsTouch: false, restartTaker: null, lastKicker: null, penalty: false,
         });
+        if (bigSave) emit("save", { team: keeper.team });
       }
       if (!ball.release && ball.x > PITCH.left && ball.x < PITCH.right && ball.y > PITCH.top && ball.y < PITCH.bottom) {
         const receiver = closestSoccer(outfield, ball);
@@ -394,6 +401,7 @@ export function createSoccerMatch(random = Math.random) {
         restart = () => lineupSoccer(defending);
         ball.x = line + (side ? 9 : -9);
         ball.y = crossingY;
+        emit("goal", { team });
       } else if (ball.lastTeam === defending) {
         restartSoccer(1 - defending, line + (side ? -6 : 6), crossingY < PITCH.centerY ? PITCH.top + 6 : PITCH.bottom - 6, "Corner kick", "corner");
       } else {

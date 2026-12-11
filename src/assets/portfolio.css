@@ -944,6 +944,7 @@ h1:focus, h2:focus { outline: none; }
   .soccer-hud { font-size: .76rem; }
   .soccer-club { max-width: 5em; padding-inline: .34em; }
   .soccer-hud .soccer-navigation button { padding-inline: .35em; }
+  .soccer-navigation { flex-wrap: wrap; }
 }
 @media (max-width: 350px) {
   .soccer-hud { flex-wrap: wrap; }

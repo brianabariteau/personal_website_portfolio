@@ -314,6 +314,7 @@ export function initializeSoccerEducation(chapter, audio) {
     keys.clear();
     touches.clear();
     previousTime = undefined;
+    audio?.pauseSoccer();
   }
 
   function resizePitch() {
@@ -364,7 +365,7 @@ export function initializeSoccerEducation(chapter, audio) {
   }
 
   function resetMatch() {
-    game = createSoccerMatch();
+    game = createSoccerMatch(Math.random, event => audio?.soccerEvent(event));
     game.match.clubs.forEach((club, team) => {
       const label = clubLabels[team];
       label.querySelector("b").textContent = club.code;
@@ -375,6 +376,7 @@ export function initializeSoccerEducation(chapter, audio) {
     });
     live.setAttribute("aria-label", `Eleven-a-side soccer pitch. You control ${game.match.clubs[0].name}.`);
     resetInputs();
+    audio?.prepareSoccer();
     aim = null;
     live.focus({ preventScroll: true });
   }
@@ -452,6 +454,9 @@ export function initializeSoccerEducation(chapter, audio) {
   });
   window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
   window.addEventListener("blur", resetInputs);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && dialog.open) resetInputs();
+  });
   portrait.addEventListener("change", resizePitch);
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
