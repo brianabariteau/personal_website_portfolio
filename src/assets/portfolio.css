@@ -936,11 +936,20 @@ h1:focus, h2:focus { outline: none; }
 .soccer-clock { display: flex; align-items: baseline; gap: .45em; }
 .soccer-clock small { color: #becac4; font-size: .66em; }
 .soccer-control-bar { background: #19282a; }
-.soccer-record dl { margin: .6rem 0 0; }
-.soccer-record dl div { padding: .55rem 0; }
-.soccer-record dl div + div { border-top: 1px solid #b9946759; }
+:is(.soccer-catalog, .soccer-record) > section + section { margin-top: 1.15rem; }
+:is(.soccer-catalog, .soccer-record) h3 {
+  margin: .85rem 0 .3rem;
+  padding-bottom: .28rem;
+  border-bottom: 1px solid #b9946780;
+  color: #73452c;
+  font: 400 1.15em var(--serif);
+}
+:is(.soccer-catalog, .soccer-record) dl { margin: .25rem 0 0; }
+.soccer-record dl > div { padding: .45rem 0; }
+.soccer-record dl > div + div { border-top: 1px solid #b9946759; }
 .soccer-record dt { font-weight: 700; }
-.soccer-record dd { margin: .12rem 0 0; }
+.soccer-record dd,
+:is(.soccer-details .soccer-record, .soccer-catalog) dd p { margin: .1rem 0 0; }
 @media (max-width: 420px) {
   .soccer-hud { font-size: .76rem; }
   .soccer-club { max-width: 5em; padding-inline: .34em; }

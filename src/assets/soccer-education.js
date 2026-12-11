@@ -224,7 +224,7 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
   ctx.drawImage(background, 0, 0);
   const selected = game.marker();
   for (let index = 0; index < EDUCATION_MARKERS.length; index++) {
-    const { x, y } = EDUCATION_MARKERS[index];
+    const { x, y, award } = EDUCATION_MARKERS[index];
     ctx.save();
     ctx.translate(x, y);
     if (rotate) ctx.rotate(-Math.PI / 2);
@@ -238,8 +238,17 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
     ctx.shadowBlur = selected === index ? 18 : 11;
     ctx.fillStyle = visited.has(index) ? "#c3d6a9" : "#f6d491";
     ctx.beginPath();
-    ctx.moveTo(0, -8); ctx.lineTo(8, 0); ctx.lineTo(0, 8); ctx.lineTo(-8, 0);
-    ctx.closePath();
+    if (award) {
+      ctx.moveTo(-6, -8); ctx.lineTo(-2, -8); ctx.lineTo(2, 0); ctx.lineTo(-2, 0);
+      ctx.closePath();
+      ctx.moveTo(2, -8); ctx.lineTo(6, -8); ctx.lineTo(2, 0); ctx.lineTo(-2, 0);
+      ctx.closePath();
+      ctx.moveTo(5.5, 4);
+      ctx.arc(0, 4, 5.5, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(0, -8); ctx.lineTo(8, 0); ctx.lineTo(0, 8); ctx.lineTo(-8, 0);
+      ctx.closePath();
+    }
     ctx.fill();
     ctx.restore();
   }
@@ -339,7 +348,10 @@ export function initializeSoccerEducation(chapter, audio) {
   const launch = chapter.querySelector("[data-soccer-launch]");
   const entry = launch.querySelector("button");
   const overview = chapter.querySelector("[data-soccer-catalog]");
-  const records = [...overview.children];
+  const records = Array.from(overview.querySelectorAll("dl > div"), item => ({
+    title: item.querySelector("dt").textContent,
+    detail: item.querySelector("dd"),
+  }));
   const dialog = document.querySelector("[data-soccer-dialog]");
   const details = document.querySelector("[data-soccer-details]");
   const content = details.querySelector(".soccer-record");
@@ -421,7 +433,7 @@ export function initializeSoccerEducation(chapter, audio) {
     }
     previousTime = now;
     const marker = game.marker();
-    const text = match.status || (marker >= 0 ? records[marker].querySelector("dt").textContent : "");
+    const text = match.status || records[marker]?.title || "";
     if (notice.textContent !== text) notice.textContent = text;
     notice.hidden = !text;
     const card = match.card && match.card.until > match.phase ? match.card : null;
@@ -515,14 +527,9 @@ export function initializeSoccerEducation(chapter, audio) {
       visited.add(index);
       audio?.projectOpened();
     }
-    title.textContent = single ? records[index].querySelector("dt").textContent : "Education record";
-    const record = document.createElement(single ? "p" : "dl");
-    if (single) {
-      record.textContent = records[index].querySelector("dd").textContent;
-    } else {
-      record.append(...records.map(entry => entry.cloneNode(true)));
-    }
-    content.replaceChildren(record);
+    title.textContent = single ? records[index].title : "Education record";
+    const source = single ? records[index].detail : overview;
+    content.replaceChildren(...Array.from(source.children, child => child.cloneNode(true)));
     all.hidden = !single;
     if (!details.open) {
       focusAfterDetails = trigger;

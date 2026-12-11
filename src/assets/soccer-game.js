@@ -5,7 +5,9 @@ export const PITCH = {
 };
 
 export const EDUCATION_MARKERS = [
-  { x: 408, y: 202 }, { x: 912, y: 202 }, { x: 408, y: 678 }, { x: 912, y: 678 },
+  { x: 408, y: 202 }, { x: 408, y: 440 }, { x: 408, y: 678 },
+  { x: 660, y: 202, award: true }, { x: 746, y: 440, award: true }, { x: 660, y: 678, award: true },
+  { x: 912, y: 202, award: true }, { x: 912, y: 440, award: true }, { x: 912, y: 678, award: true },
 ];
 
 const soccerHalfDuration = 60;
