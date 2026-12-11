@@ -1,35 +1,86 @@
 import { PITCH, EDUCATION_MARKERS, createSoccerMatch } from "./soccer-game.js";
 
-function paintStadium(ctx) {
-  const { width, height, left, right, top, bottom, centerX, centerY, goalHalf } = PITCH;
-  const frame = ctx.createLinearGradient(0, 0, 0, height);
-  frame.addColorStop(0, "#101923");
-  frame.addColorStop(.5, "#2a3134");
-  frame.addColorStop(1, "#0b141b");
-  ctx.fillStyle = frame;
+function paintGrandstands(ctx) {
+  const { width, height, centerX, centerY } = PITCH;
+  const surround = ctx.createRadialGradient(centerX, centerY, 300, centerX, centerY, 775);
+  surround.addColorStop(0, "#38494a");
+  surround.addColorStop(.72, "#242e3a");
+  surround.addColorStop(1, "#0a121f");
+  ctx.fillStyle = surround;
   ctx.fillRect(0, 0, width, height);
 
-  const seatColors = ["#84765e", "#40505a", "#cdba8e", "#5b706c", "#594d62", "#b26459"];
-  for (let row = 0; row < 6; row++) {
-    for (let column = 0; column < 111; column++) {
-      if (column % 22 < 2) continue;
-      const x = 36 + column * 8;
-      const step = (column * 67 + row * 41) % 19;
-      const h = 14 + row * 6;
-      ctx.fillStyle = seatColors[step % seatColors.length];
-      ctx.fillRect(x, h + step % 3, 3.4, 2.8);
-      ctx.fillRect(x, height - h - step % 3, 3.4, 2.8);
+  const seatColors = ["#ba9180", "#577790", "#d9bd86", "#a05658", "#406b76", "#c5b8a4", "#463f63"];
+  const skinColors = ["#94604e", "#d7ab88", "#684d40", "#ead5a7"];
+  for (let row = 0; row < 11; row++) {
+    const inset = 17 + row * 8.4;
+    const rim = 13 + row * 6.8;
+    const corner = 109 - row * 4.4;
+    ctx.beginPath();
+    ctx.roundRect(inset, rim, width - 2 * inset, height - 2 * rim, corner);
+    ctx.strokeStyle = row === 5 ? "#a3947855" : "#77828d39";
+    ctx.lineWidth = row === 5 ? 5 : 3;
+    ctx.stroke();
+    if (row === 5) continue;
+    let seat = row * 271;
+    function fan(x, y) {
+      const seed = ((seat++ * 97) ^ (row * 711)) >>> 0;
+      if (seed % 17 === 0) return;
+      ctx.fillStyle = "#0b1622";
+      ctx.fillRect(x - 3.6, y - 2, 7.2, 6);
+      ctx.fillStyle = seatColors[seed % seatColors.length];
+      ctx.fillRect(x - 2.7, y, 5.4, 3.8);
+      ctx.fillStyle = skinColors[(seed >> 3) % skinColors.length];
+      ctx.beginPath();
+      ctx.arc(x + .4, y - 1, 1.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const stagger = row % 2 * 3;
+    for (let x = inset + corner + stagger; x < width - inset - corner; x += 8) {
+      if (Math.abs(x - centerX) % 126 < 10) continue;
+      fan(x, rim);
+      fan(x, height - rim);
+    }
+    for (let y = rim + corner + stagger; y < height - rim - corner; y += 8) {
+      if (Math.abs(y - centerY) % 108 < 10) continue;
+      fan(inset, y);
+      fan(width - inset, y);
+    }
+    for (let distance = 7 + stagger; distance < corner * Math.PI / 2 - 5; distance += 8) {
+      const angle = distance / corner;
+      const x = inset + corner - Math.cos(angle) * corner;
+      const y = rim + corner - Math.sin(angle) * corner;
+      fan(x, y);
+      fan(width - x, y);
+      fan(x, height - y);
+      fan(width - x, height - y);
     }
   }
 
-  ctx.fillStyle = "#987c51";
-  ctx.fillRect(40, 53, width - 80, 1);
-  ctx.fillRect(40, height - 53, width - 80, 1);
-  ctx.fillStyle = "#203c31";
-  ctx.fillRect(50, 58, width - 100, height - 116);
-  for (let stripe = 0; stripe < 12; stripe++) {
-    const pitchWidth = (right - left) / 12;
-    ctx.fillStyle = stripe % 2 ? "#34634a" : "#396d50";
+  ctx.beginPath();
+  ctx.roundRect(109, 86, width - 218, height - 172, 14);
+  ctx.fillStyle = "#223f34";
+  ctx.fill();
+  ctx.strokeStyle = "#987e56";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  for (const y of [79, height - 84]) {
+    for (let x = 151; x < width - 151; x += 41) {
+      ctx.fillStyle = x % 3 ? "#5d8583" : "#ad8c5b";
+      ctx.fillRect(x, y, 32, 4);
+    }
+  }
+}
+
+function paintStadium(ctx) {
+  const {
+    left, right, top, bottom, centerX, centerY, goalHalf,
+    penaltyDepth, goalAreaDepth, penaltySpot, circleRadius, cornerRadius,
+  } = PITCH;
+  paintGrandstands(ctx);
+  for (let stripe = 0; stripe < 14; stripe++) {
+    const pitchWidth = (right - left) / 14;
+    ctx.fillStyle = stripe % 2 ? "#38684a" : "#3f7451";
     ctx.fillRect(left + stripe * pitchWidth, top, pitchWidth + .5, bottom - top);
   }
   const lights = ctx.createRadialGradient(centerX, centerY, 50, centerX, centerY, 465);
@@ -46,23 +97,38 @@ function paintStadium(ctx) {
   ctx.lineTo(centerX, bottom);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(centerX, centerY, 52, 0, Math.PI * 2);
+  ctx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = "#eef0d5";
+  ctx.fill();
 
+  const penaltyHalf = goalHalf + penaltyDepth;
+  const arcAngle = Math.acos((penaltyDepth - penaltySpot) / circleRadius);
   for (const direction of [1, -1]) {
     const line = direction > 0 ? left : right;
     ctx.save();
     ctx.translate(line, centerY);
     ctx.scale(direction, 1);
-    ctx.strokeRect(0, -96, 94, 192);
-    ctx.strokeRect(0, -63, 37, 126);
+    ctx.strokeRect(0, -penaltyHalf, penaltyDepth, penaltyHalf * 2);
+    const goalAreaHalf = goalHalf + goalAreaDepth;
+    ctx.strokeRect(0, -goalAreaHalf, goalAreaDepth, goalAreaHalf * 2);
     ctx.beginPath();
-    ctx.arc(65, 0, 47, -1.0, 1.0);
+    ctx.arc(penaltySpot, 0, circleRadius, -arcAngle, arcAngle);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(65, 0, 2.4, 0, Math.PI * 2);
+    ctx.arc(penaltySpot, 0, 2.6, 0, Math.PI * 2);
     ctx.fillStyle = "#eef0d5";
     ctx.fill();
+    for (const corner of [-1, 1]) {
+      const y = corner * (bottom - top) / 2;
+      ctx.beginPath();
+      ctx.arc(0, y, cornerRadius, corner < 0 ? 0 : -Math.PI / 2, corner < 0 ? Math.PI / 2 : 0);
+      ctx.stroke();
+      ctx.fillStyle = "#e0b560";
+      ctx.fillRect(-2.2, y - 3, 4.4, 6);
+    }
     ctx.fillStyle = "#e0dbc025";
     ctx.fillRect(-22, -goalHalf, 22, goalHalf * 2);
     ctx.beginPath();
@@ -160,7 +226,11 @@ function paintSoccer(ctx, background, game, { rotate = false, animate = true, ai
     ctx.beginPath();
     ctx.roundRect(-6.5, -9, 11, 18, 3);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = ["#d9b394", "#965e48", "#c58056", "#eed2ae", "#764c3f"][player.role];
+    ctx.fillStyle = "#fff7dc";
+    ctx.font = "bold 6px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(player.number, -2.8, 2);
+    ctx.fillStyle = ["#d9b394", "#965e48", "#c58056", "#eed2ae", "#764c3f"][player.role % 5];
     ctx.beginPath();
     ctx.arc(3, 0, 4.6, 0, Math.PI * 2);
     ctx.fill();
@@ -197,11 +267,17 @@ export function initializeSoccerEducation(chapter, audio) {
   pitch.width = PITCH.width;
   pitch.height = PITCH.height;
   paintStadium(pitch.getContext("2d"));
+  const previewScale = preview.width / PITCH.width;
+  previewContext.save();
+  previewContext.translate(0, (preview.height - PITCH.height * previewScale) / 2);
+  previewContext.scale(previewScale, previewScale);
   paintSoccer(previewContext, pitch, createSoccerMatch(), { animate: false });
+  previewContext.restore();
 
   const notice = dialog.querySelector("[role=status]");
   const score = dialog.querySelector("[data-soccer-score]");
   const timer = dialog.querySelector("time");
+  const half = dialog.querySelector("[data-soccer-half]");
   const read = dialog.querySelector("[data-soccer-read]");
   const replay = dialog.querySelector("[data-soccer-replay]");
   const kickButtons = dialog.querySelectorAll('[data-soccer-action="x"], [data-soccer-action=" "]');
@@ -258,6 +334,11 @@ export function initializeSoccerEducation(chapter, audio) {
     const seconds = Math.ceil(match.time);
     const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     if (timer.textContent !== clock) timer.textContent = clock;
+    const period = match.half === 1 ? "1st half" : "2nd half";
+    if (half.textContent !== period) {
+      half.textContent = period;
+      aim = null;
+    }
     read.toggleAttribute("disabled", marker < 0);
     const canKick = !match.pause && !match.ended && match.ball.owner === match.controlled;
     for (const button of kickButtons) button.toggleAttribute("disabled", !canKick);

@@ -923,6 +923,8 @@ h1:focus, h2:focus { outline: none; }
 .soccer-away { background: #98444a; }
 .soccer-score { display: grid; place-items: center; padding: .16em .5em; white-space: nowrap; }
 .soccer-score time { color: #ddc28c; font: .82em var(--sans); }
+.soccer-clock { display: flex; align-items: baseline; gap: .45em; }
+.soccer-clock small { color: #becac4; font-size: .66em; }
 .soccer-control-bar { background: #19282a; }
 .soccer-record dl { margin: .6rem 0 0; }
 .soccer-record dl div { padding: .55rem 0; }
@@ -933,6 +935,10 @@ h1:focus, h2:focus { outline: none; }
   .soccer-hud { font-size: .76rem; }
   .soccer-scoreboard span { padding-inline: .34em; }
   .soccer-hud .soccer-navigation button { padding-inline: .35em; }
+}
+@media (max-width: 350px) {
+  .soccer-hud { flex-wrap: wrap; }
+  .soccer-clock { flex-direction: column; align-items: center; gap: 0; }
 }
 .hockey-scoreboard {
   position: absolute;
