@@ -373,6 +373,7 @@ export function initializeHockeySkills(chapter, sound) {
   const panel = dialog.querySelector(".hockey-game");
   const interact = dialog.querySelector("[data-hockey-interact]");
   const shootButton = dialog.querySelector("[data-hockey-shoot]");
+  const switchButton = dialog.querySelector("[data-hockey-switch]");
   const passButton = dialog.querySelector("[data-hockey-pass]");
   const pokeButton = dialog.querySelector("[data-hockey-poke]");
   const checkButton = dialog.querySelector("[data-hockey-check]");
@@ -415,6 +416,7 @@ export function initializeHockeySkills(chapter, sound) {
   let announcer = "";
   let cardTrigger;
   let fixedAim = false;
+  let controlledSkater;
 
   function clearInput() {
     keysDown.clear();
@@ -478,12 +480,17 @@ export function initializeHockeySkills(chapter, sound) {
       sound?.updateHockey(speed, onIce && pushing);
     }
     lastTime = time;
+    if (controlledSkater !== match.player) {
+      controlledSkater = match.player;
+      fixedAim = false;
+    }
     const nearby = game.nearby();
     paintHockey(liveContext, rink, game, nearby, portrait.matches);
     interact.toggleAttribute("disabled", !nearby);
     replay.toggleAttribute("hidden", !match.ended);
     const hasPuck = !match.ended && !match.faceoff && match.puck.owner === match.player;
     shootButton.toggleAttribute("disabled", !hasPuck);
+    switchButton.toggleAttribute("disabled", !game.switchTarget());
     passButton.toggleAttribute("disabled", !hasPuck || Boolean(match.shootout));
     pokeButton.toggleAttribute("disabled", hasPuck || Boolean(match.faceoff || match.ended || match.shootout));
     checkButton.toggleAttribute("disabled", !game.canBodyCheck());
@@ -634,7 +641,12 @@ export function initializeHockeySkills(chapter, sound) {
     game.pass();
     fixedAim = false;
   }
+  function switchSkater() {
+    game.switchSkater();
+    live.focus({ preventScroll: true });
+  }
   shootButton.addEventListener("click", shoot);
+  switchButton.addEventListener("click", switchSkater);
   passButton.addEventListener("click", pass);
   pokeButton.addEventListener("click", () => game.poke());
   const bodyCheck = () => game.bodyCheck(skateInput());
@@ -659,7 +671,7 @@ export function initializeHockeySkills(chapter, sound) {
       return;
     }
     if (event.repeat || ((key === " " || key === "enter") && event.target.closest("button"))) return;
-    const action = { " ": shoot, x: pass, c: () => game.poke(), v: bodyCheck, enter: readNearby }[key];
+    const action = { " ": shoot, x: pass, z: switchSkater, c: () => game.poke(), v: bodyCheck, enter: readNearby }[key];
     if (action) {
       event.preventDefault();
       action();
