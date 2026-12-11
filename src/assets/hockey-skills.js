@@ -202,6 +202,13 @@ function paintSkater(ctx, skater, selected, phase, recipient) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  if (skater.stagger > .16) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 23 - skater.stagger * 13, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 250, 213, ${(skater.stagger - .16) * 5})`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
   ctx.save();
   ctx.rotate(skater.facing ?? 0);
   const glide = Math.sin(phase * 16 + skater.number) * Math.min(4, Math.hypot(skater.vx ?? 0, skater.vy ?? 0) / 45);
@@ -368,6 +375,7 @@ export function initializeHockeySkills(chapter, sound) {
   const shootButton = dialog.querySelector("[data-hockey-shoot]");
   const passButton = dialog.querySelector("[data-hockey-pass]");
   const pokeButton = dialog.querySelector("[data-hockey-poke]");
+  const checkButton = dialog.querySelector("[data-hockey-check]");
   const replay = dialog.querySelector("[data-hockey-replay]");
   const note = dialog.querySelector("[data-hockey-note]");
   const clock = dialog.querySelector("[data-hockey-clock]");
@@ -441,17 +449,21 @@ export function initializeHockeySkills(chapter, sound) {
     fixedAim = true;
   }
 
+  function skateInput() {
+    const directions = new Set([...keysDown].map(key => skateKeys[key]).concat([...pointers.values()]));
+    const x = Number(directions.has("right")) - Number(directions.has("left"));
+    const y = Number(directions.has("down")) - Number(directions.has("up"));
+    return portrait.matches ? { x: y, y: -x } : { x, y };
+  }
+
   function playFrame(time) {
     const { match } = game;
     const playing = !readout.open && !leaving && document.hasFocus() && !document.hidden;
     let pushing = false;
     if (lastTime !== undefined && playing) {
       let remaining = Math.min((time - lastTime) / 1000, .05);
-      const directions = new Set([...keysDown].map(key => skateKeys[key]).concat([...pointers.values()]));
-      const x = Number(directions.has("right")) - Number(directions.has("left"));
-      const y = Number(directions.has("down")) - Number(directions.has("up"));
-      const input = portrait.matches ? { x: y, y: -x } : { x, y };
-      pushing = Boolean(x || y);
+      const input = skateInput();
+      pushing = Boolean(input.x || input.y);
       const turn = Number(keysDown.has("e")) - Number(keysDown.has("q"));
       if (turn) steerAim(turn * remaining * 2.35);
       while (remaining > 0) {
@@ -474,6 +486,7 @@ export function initializeHockeySkills(chapter, sound) {
     shootButton.toggleAttribute("disabled", !hasPuck);
     passButton.toggleAttribute("disabled", !hasPuck || Boolean(match.shootout));
     pokeButton.toggleAttribute("disabled", hasPuck || Boolean(match.faceoff || match.ended || match.shootout));
+    checkButton.toggleAttribute("disabled", !game.canBodyCheck());
     const timeText = clockText(match);
     if (clock.textContent !== timeText) clock.textContent = timeText;
     const periodLabel = periodText(match);
@@ -487,8 +500,10 @@ export function initializeHockeySkills(chapter, sound) {
       : `${HOCKEY_TEAMS[extra].short} power play · ${numbers[extra]} on ${numbers[1 - extra]}`;
     if (advantage.textContent !== strength) advantage.textContent = strength;
     advantage.toggleAttribute("hidden", !strength);
+    const puckLoose = !match.puck.owner && match.looseUntil > match.elapsed;
     const status = match.message || (match.delayedPenalty ? "Delayed penalty" : match.offside !== null
       ? `${HOCKEY_TEAMS[match.offside].short} delayed offside · Tag up`
+      : puckLoose ? "Puck knocked loose"
       : nearby ? `Nearby skill · ${skills[nearby.skill].name}` : "");
     if (status !== announcer) {
       announcer = status;
@@ -620,6 +635,8 @@ export function initializeHockeySkills(chapter, sound) {
   shootButton.addEventListener("click", shoot);
   passButton.addEventListener("click", pass);
   pokeButton.addEventListener("click", () => game.poke());
+  const bodyCheck = () => game.bodyCheck(skateInput());
+  checkButton.addEventListener("click", bodyCheck);
   live.addEventListener("pointermove", event => {
     if (event.pointerType === "mouse" && !leaving && !fixedAim) game.setAim(pointOnIce(event));
   });
@@ -640,7 +657,7 @@ export function initializeHockeySkills(chapter, sound) {
       return;
     }
     if (event.repeat || ((key === " " || key === "enter") && event.target.closest("button"))) return;
-    const action = { " ": shoot, x: pass, c: () => game.poke(), enter: readNearby }[key];
+    const action = { " ": shoot, x: pass, c: () => game.poke(), v: bodyCheck, enter: readNearby }[key];
     if (action) {
       event.preventDefault();
       action();

@@ -283,6 +283,7 @@ export function initializeSiteAudio() {
 
   function puckImpact(event, now) {
     const boards = event.type === "boards";
+    const hit = event.type === "check";
     const force = .25 + event.strength * .75;
     const pan = context.createStereoPanner?.();
     if (pan) {
@@ -290,17 +291,17 @@ export function initializeSiteAudio() {
       pan.connect(hockey.bus);
     }
     const envelope = gain(0, pan ?? hockey.bus);
-    const body = filter("bandpass", boards ? 550 : 2440, .85, envelope);
-    const duration = boards ? .16 : .075;
+    const body = filter("bandpass", hit ? 340 : boards ? 550 : 2440, .85, envelope);
+    const duration = hit ? .125 : boards ? .16 : .075;
     envelope.gain.setValueAtTime(.0001, now);
     envelope.gain.linearRampToValueAtTime((boards ? .5 : .62) * force, now + .003);
     envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);
     const transient = player(noiseBuffer(), body);
     const thud = context.createOscillator();
-    thud.type = boards ? "triangle" : "sine";
-    thud.frequency.setValueAtTime(boards ? 157 : 686, now);
-    thud.frequency.exponentialRampToValueAtTime(boards ? 88 : 420, now + .037);
-    const resonance = gain(boards ? .29 : .13, envelope);
+    thud.type = boards || hit ? "triangle" : "sine";
+    thud.frequency.setValueAtTime(hit ? 107 : boards ? 157 : 686, now);
+    thud.frequency.exponentialRampToValueAtTime(hit ? 71 : boards ? 88 : 420, now + .037);
+    const resonance = gain(hit ? .42 : boards ? .29 : .13, envelope);
     thud.connect(resonance);
     hockeySource(thud, now, duration, [resonance]);
     hockeySource(transient, now, duration + .018, pan ? [body, envelope, pan] : [body, envelope]);
