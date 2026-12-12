@@ -1,83 +1,12 @@
 import { PITCH, EDUCATION_MARKERS, createSoccerMatch } from "./soccer-game.js";
+import { paintSoccerStands } from "./soccer-stadium.js";
 
-function paintGrandstands(ctx) {
-  const { width, height, centerX, centerY } = PITCH;
-  const surround = ctx.createRadialGradient(centerX, centerY, 300, centerX, centerY, 775);
-  surround.addColorStop(0, "#38494a");
-  surround.addColorStop(.72, "#242e3a");
-  surround.addColorStop(1, "#0a121f");
-  ctx.fillStyle = surround;
-  ctx.fillRect(0, 0, width, height);
-
-  const seatColors = ["#ba9180", "#577790", "#d9bd86", "#a05658", "#406b76", "#c5b8a4", "#463f63"];
-  const skinColors = ["#94604e", "#d7ab88", "#684d40", "#ead5a7"];
-  for (let row = 0; row < 11; row++) {
-    const inset = 17 + row * 8.4;
-    const rim = 13 + row * 6.8;
-    const corner = 109 - row * 4.4;
-    ctx.beginPath();
-    ctx.roundRect(inset, rim, width - 2 * inset, height - 2 * rim, corner);
-    ctx.strokeStyle = row === 5 ? "#a3947855" : "#77828d39";
-    ctx.lineWidth = row === 5 ? 5 : 3;
-    ctx.stroke();
-    if (row === 5) continue;
-    let seat = row * 271;
-    function fan(x, y) {
-      const seed = ((seat++ * 97) ^ (row * 711)) >>> 0;
-      if (seed % 17 === 0) return;
-      ctx.fillStyle = "#0b1622";
-      ctx.fillRect(x - 3.6, y - 2, 7.2, 6);
-      ctx.fillStyle = seatColors[seed % seatColors.length];
-      ctx.fillRect(x - 2.7, y, 5.4, 3.8);
-      ctx.fillStyle = skinColors[(seed >> 3) % skinColors.length];
-      ctx.beginPath();
-      ctx.arc(x + .4, y - 1, 1.38, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const stagger = row % 2 * 3;
-    for (let x = inset + corner + stagger; x < width - inset - corner; x += 8) {
-      if (Math.abs(x - centerX) % 126 < 10) continue;
-      fan(x, rim);
-      fan(x, height - rim);
-    }
-    for (let y = rim + corner + stagger; y < height - rim - corner; y += 8) {
-      if (Math.abs(y - centerY) % 108 < 10) continue;
-      fan(inset, y);
-      fan(width - inset, y);
-    }
-    for (let distance = 7 + stagger; distance < corner * Math.PI / 2 - 5; distance += 8) {
-      const angle = distance / corner;
-      const x = inset + corner - Math.cos(angle) * corner;
-      const y = rim + corner - Math.sin(angle) * corner;
-      fan(x, y);
-      fan(width - x, y);
-      fan(x, height - y);
-      fan(width - x, height - y);
-    }
-  }
-
-  ctx.beginPath();
-  ctx.roundRect(109, 86, width - 218, height - 172, 14);
-  ctx.fillStyle = "#223f34";
-  ctx.fill();
-  ctx.strokeStyle = "#987e56";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  for (const y of [79, height - 84]) {
-    for (let x = 151; x < width - 151; x += 41) {
-      ctx.fillStyle = x % 3 ? "#5d8583" : "#ad8c5b";
-      ctx.fillRect(x, y, 32, 4);
-    }
-  }
-}
-
-function paintStadium(ctx) {
+function paintStadium(ctx, code) {
   const {
     left, right, top, bottom, centerX, centerY, goalHalf,
     penaltyDepth, goalAreaDepth, penaltySpot, circleRadius, cornerRadius,
   } = PITCH;
-  paintGrandstands(ctx);
+  paintSoccerStands(ctx, PITCH, code);
   for (let stripe = 0; stripe < 14; stripe++) {
     const pitchWidth = (right - left) / 14;
     ctx.fillStyle = stripe % 2 ? "#38684a" : "#3f7451";
@@ -369,12 +298,15 @@ export function initializeSoccerEducation(chapter, audio) {
   const pitch = document.createElement("canvas");
   pitch.width = PITCH.width;
   pitch.height = PITCH.height;
-  paintStadium(pitch.getContext("2d"));
+  const pitchContext = pitch.getContext("2d");
+  const previewMatch = createSoccerMatch(() => .27);
+  let paintedClub = previewMatch.match.clubs[0].code;
+  paintStadium(pitchContext, paintedClub);
   const previewScale = preview.width / PITCH.width;
   previewContext.save();
   previewContext.translate(0, (preview.height - PITCH.height * previewScale) / 2);
   previewContext.scale(previewScale, previewScale);
-  paintSoccer(previewContext, pitch, createSoccerMatch(() => .27), { animate: false });
+  paintSoccer(previewContext, pitch, previewMatch, { animate: false });
   previewContext.restore();
 
   const notice = dialog.querySelector(".soccer-note");
@@ -482,6 +414,10 @@ export function initializeSoccerEducation(chapter, audio) {
   function resetMatch() {
     game = createSoccerMatch(Math.random, event => audio?.soccerEvent(event));
     const home = game.match.clubs[0];
+    if (home.code !== paintedClub) {
+      paintStadium(pitchContext, home.code);
+      paintedClub = home.code;
+    }
     venue.textContent = `${home.stadium} · ${home.city}`;
     game.match.clubs.forEach((club, team) => {
       const label = clubLabels[team];
