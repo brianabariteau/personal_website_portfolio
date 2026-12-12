@@ -10,6 +10,14 @@ export function seasons(first, last = first) {
   });
 }
 
+export function firstTeamCareer(team, clubs) {
+  return {
+    clubs,
+    firstTeam: clubs.find(([club]) => club === team)[1],
+    topFlight: new Set(clubs.flatMap(([, played, league = played]) => league)).size,
+  };
+}
+
 const seniorClubs = {
   "alexander-isak": [
     ["AIK", ["2016"]],
@@ -142,13 +150,8 @@ const youthCareers = {
 export function footballCareer(player) {
   const clubs = seniorClubs[player];
   if (clubs) {
-    const firstTeam = clubs.find(([club]) => club === "Liverpool")[1];
-    return {
-      clubs,
-      liverpool: firstTeam,
-      firstTeam,
-      topFlight: new Set(clubs.flatMap(([, played, league = played]) => league)).size,
-    };
+    const career = firstTeamCareer("Liverpool", clubs);
+    return { ...career, liverpool: career.firstTeam };
   }
   const [liverpool, academy] = youthCareers[player];
   return { liverpool, firstTeam: liverpool, academy };

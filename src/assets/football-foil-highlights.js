@@ -146,3 +146,66 @@ export const BARCELONA_FOIL_HIGHLIGHTS = {
     "https://www.fcbarcelona.com/en/news/4440253/joan-garcia-wins-save-of-the-month-for-january/amp",
   ),
 };
+
+export const BAYERN_FOIL_HIGHLIGHTS = {
+  "michael-olise": footballHighlight(
+    "Opening-night brace against Leipzig",
+    "Olise scored with both feet before halftime in Bayern’s 6–0 win to open the 2025–26 Bundesliga season.",
+    "oXk_fu4Bqo8",
+    "https://fcbayern.com/en/news/matchreports/2025/08/match-report-bayern-rb-leipzig-bundesliga-matchday-1",
+  ),
+  "harry-kane": footballHighlight(
+    "A hat-trick on his Klassiker debut",
+    "Kane scored three times on his first appearance in Der Klassiker, a 4–0 Bayern win away to Borussia Dortmund.",
+    "rVcdJyE7vMY",
+    "https://fcbayern.com/en/news/matchreports/2023/11/match-report-bundesliga-md10-borussia-dortmund-v-fc-bayern-041123",
+  ),
+  "aleksandar-pavlovic": footballHighlight(
+    "First senior goal against Augsburg",
+    "Pavlović opened the scoring from close range in Bayern’s 3–2 win away to Augsburg in January 2024.",
+    "6eftJTLmwag",
+    "https://fcbayern.com/de/news/spielberichte/2024/01/spielbericht-bundesliga-fc-augsburg-fc-bayern",
+  ),
+  "lennart-karl": footballHighlight(
+    "Bayern’s youngest Champions League scorer",
+    "Karl drove forward and hit the top corner five minutes into a 4–0 win against Club Brugge. He was 17.",
+    "YP6eAOJdjaY",
+    "https://www.bundesliga.com/en/bundesliga/news/lennart-karl-makes-champions-league-history-bayern-munich-musiala-34499",
+  ),
+  "jamal-musiala": footballHighlight(
+    "The goal that won the Bundesliga",
+    "Musiala curled in the 89th-minute winner at Köln on the final day to clinch the 2022–23 title for Bayern.",
+    "OLFlDtVQPgY",
+    "https://fcbayern.com/en/news/matchreports/2023/05/match-report-bundesliga-md34-fc-koeln-v-fc-bayern-270523",
+  ),
+  "tom-bischof": footballHighlight(
+    "Two long-range goals in the Freiburg comeback",
+    "Bischof scored with each foot from outside the box to erase a 2–0 deficit before Bayern won 3–2 in stoppage time.",
+    "jI8R8mZkMNk",
+    "https://fcbayern.com/en/news/2026/04/how-tom-bischof-led-bayern-to-victory-in-freiburg",
+  ),
+  "joshua-kimmich": footballHighlight(
+    "A chip to win Der Klassiker",
+    "Kimmich lifted the ball over Roman Bürki from the edge of the box for the only goal against Borussia Dortmund in May 2020.",
+    "JOpnZhtTqJs",
+    "https://fcbayern.com/en/news/matchreports/2020/05/match-report-bundesliga-md28-borussia-dortmund-v-fc-bayern-260520",
+  ),
+  "alphonso-davies": footballHighlight(
+    "A run and assist against Barcelona",
+    "Davies beat his marker down the left and cut the ball back for Kimmich to score Bayern’s fifth in the 8–2 Champions League win.",
+    "y-nOOk-bacs",
+    "https://www.uefa.com/uefachampionsleague/history/video/027b-16a8f9494a7e-2e6c5c5baa78-1000--davies-superb-2020-bayern-assist/",
+  ),
+  "manuel-neuer": footballHighlight(
+    "Bayern’s best Neuer saves",
+    "A club compilation of Neuer’s one-on-one stops, quick reactions and long reaches across goal.",
+    "lKP3ELKpvcg",
+    "https://fcbayern.com/fcbayerntv/en/videos/2021/01/06/manuel-neuer-s-top-5-saves-from-the-2020-21-bundesliga-season",
+  ),
+  "josip-stanisic": footballHighlight(
+    "First Bundesliga goal against Wolfsburg",
+    "Stanišić headed Joshua Kimmich’s corner into the far side of the net in the final match of the 2021–22 season.",
+    "CkEeM2NCNiA",
+    "https://fcbayern.com/en/news/matchreports/2022/05/match-report-bundesliga-md34-vfl-wolfsburg-v-fc-bayern-140522",
+  ),
+};

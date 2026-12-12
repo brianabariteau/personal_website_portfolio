@@ -1,4 +1,4 @@
-import { seasons } from "./football-card-careers.js";
+import { firstTeamCareer, seasons } from "./football-card-careers.js";
 
 // A competitive appearance counts for the club. Only league appearances
 // in the top division count towards the top-flight total.
@@ -114,13 +114,7 @@ const barcelonaAcademyCareers = {
 
 export function barcelonaCareer(player) {
   const clubs = barcelonaSeniorClubs[player];
-  if (clubs) {
-    return {
-      clubs,
-      firstTeam: clubs.find(([club]) => club === "Barcelona")[1],
-      topFlight: new Set(clubs.flatMap(([, played, league = played]) => league)).size,
-    };
-  }
+  if (clubs) return firstTeamCareer("Barcelona", clubs);
   const [firstTeam, academy] = barcelonaAcademyCareers[player];
   return { firstTeam, academy };
 }
