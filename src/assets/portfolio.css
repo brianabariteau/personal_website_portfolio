@@ -1986,12 +1986,6 @@ button.chapter-location {
 :is(.cards-odds, .cards-photo-credits) summary { cursor: pointer; }
 :is(.cards-odds, .cards-photo-credits) p { margin: .32rem 0 0; max-width: 42ch; }
 .cards-photo-credits[open] { flex-basis: 100%; }
-.cards-photo-credits ul {
-  max-height: 10rem;
-  overflow: auto;
-  margin: .35rem 0 0;
-  padding-inline-start: 1rem;
-}
 .cards-panel-header {
   flex-wrap: wrap;
   margin-bottom: .7rem;
@@ -2181,13 +2175,29 @@ button.chapter-location {
   height: 100%;
   object-fit: cover;
 }
-.cards-art-atlas img {
+.cards-art-atlas {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  container-type: size;
+  background: none;
+}
+.cards-art-tile {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--club-dark);
+}
+.cards-art-tile img {
   position: absolute;
-  top: calc(var(--art-row) * -100%);
-  left: calc(var(--art-column) * -100%);
-  height: 300%;
-  width: 300%;
+  /* Keep the crop inside its cell, including at fractional pixel sizes. */
+  top: calc(var(--art-row) * -104% - 2%);
+  left: calc(var(--art-column) * -104% - 2%);
+  height: 312%;
+  width: 312%;
   max-width: none;
+  object-fit: fill;
 }
 .cards-art-missing {
   display: grid;
@@ -2446,8 +2456,18 @@ button.chapter-location {
 .cards-stat-table tbody > tr:nth-child(odd) { background: #94734f19; }
 .cards-stat-table tbody th { font-weight: inherit; }
 .cards-stat-table tfoot { border-top: 1px solid #927e60; font-weight: 700; }
+.cards-career-highlight {
+  margin-top: .75em;
+  padding: .55em .7em;
+  border-inline-start: 2px solid var(--club-accent);
+  background: #94734f19;
+  font: clamp(.57rem, 4.8cqw, .9rem)/1.3 var(--sans);
+}
+.cards-career-highlight strong { color: var(--club-dark); }
+.cards-career-highlight p { margin: .23em 0; }
+.cards-career-highlight a { display: inline-block; font-weight: 600; }
 .cards-reverse-source { margin: auto 0 0; padding-top: .65em; }
-.cards-reverse-source a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+:is(.cards-reverse-source, .cards-career-highlight) a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .cards-inspector-actions {
   display: flex;
   justify-content: center;

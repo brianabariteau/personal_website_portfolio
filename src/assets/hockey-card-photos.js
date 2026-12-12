@@ -1,214 +1,55 @@
-// Supplied Canadiens photos include framing positions. Wikimedia Commons photos retain their source credits.
-const PHOTO_CREDITS = {
-  "josh-anderson": {
-    "position": "50% 0%"
-  },
-  "owen-beck": {
-    "position": "72% 0%"
-  },
-  "zachary-bolduc": {
-    "position": "48% 0%"
-  },
-  "cole-caufield": {
-    "position": "43% 0%"
-  },
-  "phillip-danault": {
-    "position": "50% 14%"
-  },
-  "ivan-demidov": {
-    "position": "44% 0%"
-  },
-  "jake-evans": {
-    "position": "50% 0%"
-  },
-  "oliver-kapanen": {
-    "position": "59% 0%"
-  },
-  "chris-kreider": {
-    "position": "50% 8%"
-  },
-  "dylan-larkin": {
-    "position": "26% 0%"
-  },
-  "alex-newhook": {
-    "position": "50% 0%"
-  },
-  "juraj-slafkovsky": {
-    "position": "37% 0%"
-  },
-  "nick-suzuki": {
-    "position": "77% 0%"
-  },
-  "alexandre-texier": {
-    "position": "37% 0%"
-  },
-  "florian-xhekaj": {
-    "position": "38% 0%"
-  },
-  "alexandre-carrier": {
-    "position": "50% 0%"
-  },
-  "noah-dobson": {
-    "position": "50% 0%"
-  },
-  "adam-engstrom": {
-    "position": "45% 0%"
-  },
-  "kaiden-guhle": {
-    "position": "50% 0%"
-  },
-  "lane-hutson": {
-    "position": "50% 0%"
-  },
-  "mike-matheson": {
-    "position": "35% 0%"
-  },
-  "david-reinbacher": {
-    "position": "54% 0%"
-  },
-  "arber-xhekaj": {
-    "position": "27% 0%"
-  },
-  "jakub-dobes": {
-    "position": "55% 0%"
-  },
-  "jacob-fowler": {
-    "position": "39% 0%"
-  },
-  "macklin-celebrini": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Macklin_Celebrini_4_April_2026_03_(cropped).jpg"
-  },
-  "igor-chernyshov": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Igor_Chernyshov_4_April_2026_03.jpg"
-  },
-  "ty-dellandrea": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Ty_Dellandrea_San_Jose_Sharks_Practice_2_Oct_2026_03.jpg"
-  },
-  "adam-gaudette": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Adam_Gaudette_San_Jose_Sharks_Practice_2_Oct_2026_03.jpg"
-  },
-  "barclay-goodrow": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Barclay_Goodrow_San_Jose_Sharks_Practice_2_Oct_2026_02.jpg"
-  },
-  "collin-graf": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Collin_Graf_San_Jose_Sharks_Practice_2_Oct_2026_01.jpg"
-  },
-  "mason-marchment": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Mason_Marchment_San_Jose_Sharks_Practice_2_Oct_2026_08.jpg"
-  },
-  "michael-misa": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Michael_Misa_4_April_2026_10_(cropped).jpg"
-  },
-  "zack-ostapchuk": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Zack_Ostapchuk_4_April_2026_(cropped).jpg"
-  },
-  "kiefer-sherwood": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Kiefer_Sherwood_4_April_2026.jpg"
-  },
-  "will-smith": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Will_Smith_4_April_2026_02_(cropped).jpg"
-  },
-  "ivar-stenberg": {
-    "author": "Sandro Halank, Wikimedia Commons",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:2025-10-07_Eisb%C3%A4ren_Berlin_gegen_Fr%C3%B6lunda_HC_(Champions_Hockey_League_2025-26)_by_Sandro_Halank%E2%80%93043.jpg"
-  },
-  "tyler-toffoli": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Tyler_Toffoli_San_Jose_Sharks_Practice_2_Oct_2026_02.jpg"
-  },
-  "alexander-wennberg": {
-    "author": "Jenn G from Seattle, WA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Wennberg_warmups_3_30-2_(52782763826).jpg"
-  },
-  "luca-cagnoni": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Luca_Cagnoni_Cochella_Firebirds_at_San_Jose_Barracuda_25_Nov_2026_04.jpg"
-  },
-  "sam-dickinson": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Sam_Dickinson_4_April_2026.jpg"
-  },
-  "michael-kesselring": {
-    "author": "Sandro Halank, Wikimedia Commons",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:2025-05-04_Deutschland_gegen_USA_(Eishockey-L%C3%A4nderspiel)_by_Sandro_Halank%E2%80%93034.jpg"
-  },
-  "darnell-nurse": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Darnell_Nurse_San_Jose_Sharks_Practice_2_Oct_2026_01.jpg"
-  },
-  "dmitry-orlov": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Dmitry_Orlov_4_April_2026.jpg"
-  },
-  "jacob-trouba": {
-    "author": "Metropolitan Transportation Authority of the State of New York",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Jacob_Trouba_(1).jpg"
-  },
-  "yaroslav-askarov": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Yaroslav_Askarov_San_Jose_Sharks_Practice_2_Oct_2026_01.jpg"
-  },
-  "alex-nedeljkovic": {
-    "author": "Jesse Kornblum",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Alex_Nedeljkovic_4_April_2026_01_(cropped).jpg"
-  }
+// Framing positions for the supplied Canadiens and Sharks photos.
+const PHOTO_POSITIONS = {
+  "josh-anderson": "50% 0%",
+  "owen-beck": "72% 0%",
+  "zachary-bolduc": "48% 0%",
+  "cole-caufield": "43% 0%",
+  "phillip-danault": "50% 14%",
+  "ivan-demidov": "44% 0%",
+  "jake-evans": "50% 0%",
+  "oliver-kapanen": "59% 0%",
+  "chris-kreider": "50% 8%",
+  "dylan-larkin": "26% 0%",
+  "alex-newhook": "50% 0%",
+  "juraj-slafkovsky": "37% 0%",
+  "nick-suzuki": "77% 0%",
+  "alexandre-texier": "37% 0%",
+  "florian-xhekaj": "38% 0%",
+  "alexandre-carrier": "50% 0%",
+  "noah-dobson": "50% 0%",
+  "adam-engstrom": "45% 0%",
+  "kaiden-guhle": "50% 0%",
+  "lane-hutson": "50% 0%",
+  "mike-matheson": "35% 0%",
+  "david-reinbacher": "54% 0%",
+  "arber-xhekaj": "27% 0%",
+  "jakub-dobes": "55% 0%",
+  "jacob-fowler": "39% 0%",
+  "macklin-celebrini": "34% 0%",
+  "igor-chernyshov": "65% 0%",
+  "ty-dellandrea": "50% 0%",
+  "adam-gaudette": "80% 0%",
+  "barclay-goodrow": "37% 0%",
+  "collin-graf": "60% 0%",
+  "mason-marchment": "36% 0%",
+  "michael-misa": "43% 0%",
+  "zack-ostapchuk": "50% 0%",
+  "kiefer-sherwood": "73% 0%",
+  "will-smith": "37% 0%",
+  "ivar-stenberg": "37% 0%",
+  "tyler-toffoli": "79% 0%",
+  "alexander-wennberg": "44% 0%",
+  "nolan-allan": "50% 0%",
+  "luca-cagnoni": "49% 0%",
+  "sam-dickinson": "48% 0%",
+  "michael-kesselring": "51% 0%",
+  "darnell-nurse": "38% 0%",
+  "dmitry-orlov": "40% 0%",
+  "jacob-trouba": "65% 0%",
+  "yaroslav-askarov": "46% 0%",
+  "alex-nedeljkovic": "47% 0%"
 };
 
-export const HOCKEY_CARD_PHOTOS = Object.fromEntries(Object.entries(PHOTO_CREDITS).map(([id, credit]) => [
-  id, { ...credit, url: new URL("./hockey-photos/" + id + ".webp", import.meta.url).href },
+export const HOCKEY_CARD_PHOTOS = Object.fromEntries(Object.entries(PHOTO_POSITIONS).map(([id, position]) => [
+  id, { position, url: new URL("./hockey-photos/" + id + ".webp", import.meta.url).href },
 ]));
