@@ -32,7 +32,7 @@ function stayOnIce(skater) {
   skater.z = nextZ;
 }
 
-export function createSkatingSession() {
+export function createSkatingSession(onLanding) {
   const skater = { x: -3, z: -9, heading: .68, vx: 0, vz: 0, lean: 0, stride: 0 };
   const session = { skater, cameraHeading: skater.heading, time: 0, trick: null, marks: [] };
   const nearCoach = () => Math.hypot(skater.x - SKATE_COACH.x, skater.z - SKATE_COACH.z) < 4.4;
@@ -59,7 +59,12 @@ export function createSkatingSession() {
       session.time += dt;
       const trick = session.trick;
       const spinning = trick?.kind === "spin";
+      let landingHeight;
       if (trick) {
+        const touchdown = trick.entry + trick.flight;
+        if (trick.kind === "jump" && trick.elapsed < touchdown && trick.elapsed + dt >= touchdown) {
+          landingHeight = trick.profile.height;
+        }
         trick.elapsed += dt;
         if (trick.elapsed >= trick.duration) session.trick = null;
       }
@@ -94,6 +99,7 @@ export function createSkatingSession() {
         if (session.marks.length > 32) session.marks.shift();
         markAt = session.time + .055;
       }
+      if (landingHeight !== undefined) onLanding?.(landingHeight);
     },
   };
 }

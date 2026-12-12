@@ -1231,9 +1231,9 @@ button.chapter-location {
   .hockey-team { font-size: .8rem; }
   :is(.hockey-navigation, .soccer-navigation) button { white-space: nowrap; }
   :is(.hockey-dialog, .soccer-dialog) button { font-size: .78rem; }
-  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle] { min-width: 31px; font-size: 0; }
-  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle]::before { content: "🔊"; font-size: .9rem; }
-  :is(.hockey-navigation, .soccer-navigation) button[data-sound-toggle][aria-pressed="false"]::before { content: "🔇"; }
+  :is(.hockey-navigation, .soccer-navigation, .skate-hud) button[data-sound-toggle] { min-width: 31px; font-size: 0; }
+  :is(.hockey-navigation, .soccer-navigation, .skate-hud) button[data-sound-toggle]::before { content: "🔊"; font-size: .9rem; }
+  :is(.hockey-navigation, .soccer-navigation, .skate-hud) button[data-sound-toggle][aria-pressed="false"]::before { content: "🔇"; }
 }
 @media (max-width: 360px) {
   :is(.hockey-navigation, .soccer-navigation) button { padding-inline: .3em; }

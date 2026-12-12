@@ -19,6 +19,7 @@ export function initializeSiteAudio() {
   let raceStop;
   let hockey;
   let soccer;
+  let skating;
   let hornWave;
   const samples = new Map();
 
@@ -240,7 +241,7 @@ export function initializeSiteAudio() {
       for (const node of nodes) node.disconnect();
     };
     source.start(at);
-    source.stop(at + duration);
+    if (duration !== undefined) source.stop(at + duration);
   }
 
   function startHockey() {
@@ -430,6 +431,55 @@ export function initializeSiteAudio() {
     soccer = undefined;
   }
 
+  function skatingScene() {
+    skating ??= { bus: gain(1), sources: new Set() };
+    return skating;
+  }
+
+  function updateSkating(speed, edge, spinning) {
+    if (!context || !enabled) return;
+    const contact = Math.min(1, Math.max(speed, spinning ? .19 : 0));
+    const moving = contact > .026;
+    if (!moving && !skating?.glide) return;
+    const scene = skatingScene();
+    const now = context.currentTime;
+    if (!scene.glide) {
+      const envelope = gain(0, scene.bus);
+      const soften = filter("lowpass", 1550, .55, envelope);
+      const blade = filter("bandpass", 780, .62, soften);
+      playSceneSource(scene, player(noiseBuffer(), blade, true), now, undefined, [blade, soften, envelope]);
+      scene.glide = { envelope, blade };
+    }
+    const { envelope, blade } = scene.glide;
+    blade.frequency.setTargetAtTime(780 + contact * 300 + edge * 120, now, .08);
+    envelope.gain.setTargetAtTime(moving ? .132 * contact ** .82 * (1 + edge * .22) : 0, now, moving ? .07 : .027);
+  }
+
+  function skateLanding(height) {
+    if (!context || !enabled) return;
+    const scene = skatingScene();
+    const now = context.currentTime;
+    const envelope = gain(0, scene.bus);
+    const ice = filter("bandpass", 940, .65, envelope);
+    const brush = player(noiseBuffer(), ice);
+    const tap = context.createOscillator();
+    const body = gain(.32, envelope);
+    tap.connect(body);
+    tap.frequency.setValueAtTime(152 + height * 38, now);
+    tap.frequency.exponentialRampToValueAtTime(92, now + .05);
+    envelope.gain.setValueAtTime(.0001, now);
+    envelope.gain.linearRampToValueAtTime(.14 + height * .17, now + .004);
+    envelope.gain.exponentialRampToValueAtTime(.016, now + .055);
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + .15);
+    playSceneSource(scene, tap, now, .135, [body]);
+    playSceneSource(scene, brush, now, .16, [ice, envelope]);
+  }
+
+  function pauseSkating() {
+    stopScene(skating);
+    skating = undefined;
+  }
+
   for (const button of buttons) {
     button.addEventListener("click", () => {
       enabled = !enabled;
@@ -444,6 +494,7 @@ export function initializeSiteAudio() {
         fadeRace();
         pauseHockey();
         pauseSoccer();
+        pauseSkating();
       }
       if (context) master.gain.setTargetAtTime(enabled ? .74 : 0, context.currentTime, .025);
       syncButtons();
@@ -464,6 +515,9 @@ export function initializeSiteAudio() {
     hockeyEvent,
     soccerEvent,
     pauseSoccer,
+    updateSkating,
+    skateLanding,
+    pauseSkating,
     prepareSoccer() { if (enabled) prepare("crowd"); },
     prepareRace() { if (enabled) prepare("crowd"); },
     updateRace(state) {

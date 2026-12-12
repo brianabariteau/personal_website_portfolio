@@ -1,6 +1,6 @@
 import { createSkatingSession } from "./skating-rink.js";
 import { paintSkatingRink } from "./skating-scene.js";
-import { SKATE_TRICKS } from "./skating-tricks.js";
+import { SKATE_TRICKS, skateTrickStage } from "./skating-tricks.js";
 
 export function initializeSkatingExperience(chapter, audio) {
   const launcher = chapter.querySelector("[data-skate-launch]");
@@ -50,6 +50,7 @@ export function initializeSkatingExperience(chapter, audio) {
     keys.clear();
     touches.clear();
     previousTime = undefined;
+    audio?.pauseSkating();
   }
 
   function resizeSkateCanvas() {
@@ -67,6 +68,10 @@ export function initializeSkatingExperience(chapter, audio) {
       const steer = Number(held.has("right")) - Number(held.has("left"));
       const glide = Number(held.has("up")) - Number(held.has("down"));
       game.tick(Math.min(.035, (time - previousTime) / 1000), steer, glide);
+      const { skater, trick } = game.session;
+      const trickStage = trick && skateTrickStage(trick).stage;
+      const speed = trickStage === "air" ? 0 : Math.hypot(skater.vx, skater.vz) / 8.4;
+      audio?.updateSkating(speed, Math.abs(skater.lean), trick?.kind === "spin" && trickStage === "hold");
     }
     previousTime = time;
     marker = paintSkatingRink(ctx, game.session, !motion.matches);
@@ -90,7 +95,7 @@ export function initializeSkatingExperience(chapter, audio) {
   function openRink() {
     if (!active || dialog.open || clipboard.open) return;
     const bounds = preview.getBoundingClientRect();
-    game = createSkatingSession();
+    game = createSkatingSession(height => audio?.skateLanding(height));
     clearInput();
     nudgeUntil = 0;
     marker = undefined;
