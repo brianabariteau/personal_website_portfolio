@@ -895,7 +895,8 @@ button.chapter-location {
 .skate-hud p, .skate-controls p { margin: 0; }
 .skate-controls p { margin-inline-start: auto; color: #d8e2df; }
 .skate-buttons { display: flex; align-items: center; gap: .3rem; }
-.skate-dialog button {
+.skate-trick-pickers { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .65rem; }
+.skate-dialog :is(button, select) {
   min-width: 36px;
   min-height: 36px;
   padding: .25rem .6rem;
@@ -907,7 +908,8 @@ button.chapter-location {
   cursor: pointer;
 }
 .skate-dialog button:hover { background: #3b5961; }
-.skate-dialog :is(button, canvas):focus-visible { outline: 2px solid #ffd18a; outline-offset: -2px; }
+.skate-dialog select { width: clamp(6.2rem, 12vw, 9rem); color-scheme: dark; }
+.skate-dialog :is(button, select, canvas):focus-visible { outline: 2px solid #ffd18a; outline-offset: -2px; }
 .skate-arena { position: relative; min-height: 0; overflow: hidden; }
 .skate-arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
 [data-skate-direction] { touch-action: none; }
@@ -923,6 +925,19 @@ button.chapter-location {
 }
 .skate-dialog .skate-coach.is-near,
 .skate-dialog [data-skate-nearby] { color: #30251d; background: #edd098; }
+.skate-trick-status {
+  position: absolute;
+  top: .7rem;
+  left: .75rem;
+  max-width: 82%;
+  margin: 0;
+  padding: .32em .65em;
+  border: 1px solid #dcc397;
+  border-radius: 4px;
+  color: #fff1d8;
+  background: #20333fed;
+  pointer-events: none;
+}
 .skate-experience { max-height: min(50dvh, 29rem); overflow: auto; }
 .skate-experience section + section { margin-top: 1.1rem; }
 .skate-experience h3 {
@@ -974,7 +989,7 @@ button.chapter-location {
 @media (max-width: 640px) {
   .skate-controls { justify-content: center; gap: .3rem .6rem; }
   .skate-controls p { flex-basis: 100%; margin-inline-start: 0; text-align: center; font-size: .71rem; }
-  .skate-dialog button { min-width: 32px; min-height: 32px; padding-inline: .45rem; }
+  .skate-dialog :is(button, select) { min-width: 32px; min-height: 32px; padding-inline: .45rem; }
   .skate-hud { font-size: .79rem; }
 }
 .hockey-hud, :is(.hockey-control-bar, .soccer-control-bar) {

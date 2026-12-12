@@ -358,6 +358,7 @@
         <div class="skate-arena">
           <canvas tabindex="0" aria-label="Third-person figure skating rink" aria-describedby="skate-keys"></canvas>
           <button class="skate-coach" type="button" data-skate-coach aria-haspopup="dialog" hidden>Coach</button>
+          <p class="skate-trick-status" data-skate-trick-status role="status" hidden></p>
         </div>
         <div class="skate-controls">
           <div class="skate-buttons" role="group" aria-label="Skate">
@@ -366,9 +367,15 @@
             <button type="button" data-skate-direction="down" aria-label="Brake or skate back">↓</button>
             <button type="button" data-skate-direction="right" aria-label="Turn right">→</button>
           </div>
-          <div class="skate-buttons">
-            <button type="button" data-skate-trick="spin" aria-keyshortcuts="X">Spin</button>
-            <button type="button" data-skate-trick="jump" aria-keyshortcuts="Space">Jump</button>
+          <div class="skate-trick-pickers">
+            <div class="skate-buttons">
+              <select data-skate-choice="jump" aria-label="Jump type"></select>
+              <button type="button" data-skate-trick="jump" aria-keyshortcuts="Space">Jump</button>
+            </div>
+            <div class="skate-buttons">
+              <select data-skate-choice="spin" aria-label="Spin type"></select>
+              <button type="button" data-skate-trick="spin" aria-keyshortcuts="X">Spin</button>
+            </div>
           </div>
           <p id="skate-keys">Arrows/WASD skate · X spin · Space jump · E talk to coach</p>
         </div>

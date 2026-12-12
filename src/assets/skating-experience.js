@@ -1,5 +1,6 @@
 import { createSkatingSession } from "./skating-rink.js";
 import { paintSkatingRink } from "./skating-scene.js";
+import { SKATE_TRICKS } from "./skating-tricks.js";
 
 export function initializeSkatingExperience(chapter, audio) {
   const launcher = chapter.querySelector("[data-skate-launch]");
@@ -17,6 +18,13 @@ export function initializeSkatingExperience(chapter, audio) {
   const coach = dialog.querySelector("[data-skate-coach]");
   const nearbyCoach = dialog.querySelector("[data-skate-nearby]");
   const hint = dialog.querySelector("[data-skate-hint]");
+  const trickStatus = dialog.querySelector("[data-skate-trick-status]");
+  const pickers = new Map(Array.from(dialog.querySelectorAll("[data-skate-choice]"), select => [
+    select.dataset.skateChoice, select,
+  ]));
+  for (const [kind, select] of pickers) {
+    select.append(...SKATE_TRICKS[kind].map(trick => new Option(trick.name, trick.id)));
+  }
   const title = clipboard.querySelector("h2");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const directions = {
@@ -75,6 +83,7 @@ export function initializeSkatingExperience(chapter, audio) {
     const instruction = close ? "Click the coach or press E." :
       game.session.time < nudgeUntil ? "Skate closer to talk to the coach." : "Find the coach by the boards.";
     if (hint.textContent !== instruction) hint.textContent = instruction;
+    trickStatus.hidden = !game.session.trick;
     frame = requestAnimationFrame(render);
   }
 
@@ -85,6 +94,7 @@ export function initializeSkatingExperience(chapter, audio) {
     clearInput();
     nudgeUntil = 0;
     marker = undefined;
+    trickStatus.hidden = true;
     dialog.showModal();
     resizeSkateCanvas();
     canvas.focus({ preventScroll: true });
@@ -134,9 +144,16 @@ export function initializeSkatingExperience(chapter, audio) {
   });
   new ResizeObserver(resizeSkateCanvas).observe(canvas);
 
-  const actions = { " ": () => game.startTrick("jump"), x: () => game.startTrick("spin"), e: talkToCoach };
+  function attemptTrick(kind) {
+    if (game.startTrick(kind, pickers.get(kind).value)) {
+      trickStatus.textContent = game.session.trick.profile.name;
+      trickStatus.hidden = false;
+    }
+  }
+
+  const actions = { " ": () => attemptTrick("jump"), x: () => attemptTrick("spin"), e: talkToCoach };
   dialog.addEventListener("keydown", event => {
-    if (clipboard.open || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (clipboard.open || event.ctrlKey || event.altKey || event.metaKey || event.target.closest("select")) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (directions[key]) {
       event.preventDefault();
@@ -155,6 +172,7 @@ export function initializeSkatingExperience(chapter, audio) {
     button.addEventListener("pointerdown", event => {
       if (event.button !== 0) return;
       event.preventDefault();
+      canvas.focus({ preventScroll: true });
       button.setPointerCapture(event.pointerId);
       touches.set(event.pointerId, button.dataset.skateDirection);
     });
@@ -164,7 +182,7 @@ export function initializeSkatingExperience(chapter, audio) {
   }
   for (const button of dialog.querySelectorAll("[data-skate-trick]")) {
     button.addEventListener("click", () => {
-      game.startTrick(button.dataset.skateTrick);
+      attemptTrick(button.dataset.skateTrick);
       canvas.focus({ preventScroll: true });
     });
   }

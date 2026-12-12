@@ -1,3 +1,5 @@
+import { SKATE_TRICKS, skateTrickStage } from "./skating-tricks.js";
+
 export const SKATE_RINK = { halfWidth: 18, halfLength: 29, corner: 6 };
 export const SKATE_COACH = { x: 15.6, z: 11, heading: -Math.PI / 2 };
 
@@ -39,9 +41,19 @@ export function createSkatingSession() {
   return {
     session,
     nearCoach,
-    startTrick(kind) {
-      if (session.trick) return;
-      session.trick = { kind, elapsed: 0, duration: kind === "spin" ? 1.25 : .88 };
+    startTrick(kind, id = SKATE_TRICKS[kind]?.[0].id) {
+      if (session.trick) return false;
+      const profile = SKATE_TRICKS[kind]?.find(trick => trick.id === id);
+      if (!profile) return false;
+      const entry = profile.entry ?? .46;
+      const flight = profile.flight ?? 0;
+      const hold = profile.hold ?? .66;
+      const exit = kind === "spin" ? .49 : .38;
+      session.trick = {
+        kind, profile, entry, flight, hold, exit, elapsed: 0, duration: entry + flight + hold + exit,
+        speed: Math.max(1.45, Math.hypot(skater.vx, skater.vz)),
+      };
+      return true;
     },
     tick(dt, steer, glide) {
       session.time += dt;
@@ -51,25 +63,29 @@ export function createSkatingSession() {
         trick.elapsed += dt;
         if (trick.elapsed >= trick.duration) session.trick = null;
       }
+      const stage = trick && skateTrickStage(trick).stage;
       const speed = Math.hypot(skater.vx, skater.vz);
-      skater.heading += steer * (spinning ? .48 : 1) * (1.95 - Math.min(speed, 8) * .065) * dt;
+      const steerScale = stage === "air" || spinning ? .36 : 1;
+      skater.heading += steer * steerScale * (1.95 - Math.min(speed, 8) * .065) * dt;
       session.cameraHeading += (skater.heading - session.cameraHeading) * (1 - Math.exp(-dt * 7));
       skater.lean += (steer * Math.min(speed / 4, 1) - skater.lean) * (1 - Math.exp(-dt * 8));
       skater.stride += speed * dt * 1.35;
 
-      const target = glide * (glide > 0 ? 8.4 : 3.3) * (spinning ? .23 : 1);
-      const grip = 1 - Math.exp(-dt * (glide ? 3.65 : nearCoach() ? 7 : spinning ? 3.2 : .96));
+      const cruise = glide * (glide > 0 ? 8.4 : 3.3);
+      const target = spinning ? (stage === "entry" ? cruise * .2 : stage === "exit" ? cruise * .45 : 0)
+        : trick ? Math.max(1.25, trick.speed * (stage === "hold" ? .76 : .90)) : cruise;
+      const grip = 1 - Math.exp(-dt * (spinning ? 7.5 : trick ? 3.4 : glide ? 3.65 : nearCoach() ? 7 : .96));
       skater.vx += (Math.sin(skater.heading) * target - skater.vx) * grip;
       skater.vz += (Math.cos(skater.heading) * target - skater.vz) * grip;
-      if (!glide && speed < .045) skater.vx = skater.vz = 0;
+      if (!target && speed < .045) skater.vx = skater.vz = 0;
       skater.x += skater.vx * dt;
       skater.z += skater.vz * dt;
       stayOnIce(skater);
 
-      if (session.time >= markAt && (speed > .8 || spinning) && trick?.kind !== "jump") {
+      if (session.time >= markAt && (speed > .8 || spinning) && stage !== "air") {
         const edge = Math.sin(skater.stride) * .24;
-        const angle = spinning ? skater.heading + trick.elapsed * 11 : skater.heading;
-        const reach = spinning ? .5 : edge;
+        const angle = spinning ? skater.heading + trick.elapsed * trick.profile.turns * 2 * Math.PI / trick.duration : skater.heading;
+        const reach = spinning ? (trick.profile.id === "two-foot" ? .34 : .16) : stage === "hold" ? -.13 : edge;
         session.marks.push({
           x: skater.x + Math.cos(angle) * reach,
           z: skater.z - Math.sin(angle) * reach,

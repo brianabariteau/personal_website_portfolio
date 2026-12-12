@@ -1,4 +1,5 @@
 import { SKATE_COACH, skateBoundary } from "./skating-rink.js";
+import { getSkatePose, skateGlideRig } from "./skating-tricks.js";
 
 const rinkEdge = skateBoundary();
 const rinkBoards = rinkEdge.flatMap((a, index) => {
@@ -187,33 +188,25 @@ function paintCoachBench(camera) {
   camera.line([{ x: x + .48, z: z - 2.65, y: 1.14 }, { x: x + .48, z: z + 2.65, y: 1.14 }], "#d3ad70", 2);
 }
 
-function skatePose(session, animate) {
-  const { skater, trick } = session;
-  const progress = trick ? Math.min(1, trick.elapsed / trick.duration) : 0;
-  const spin = trick?.kind === "spin";
-  const jumping = trick?.kind === "jump";
-  const airborne = jumping ? Math.max(0, Math.min(1, (progress - .13) / .76)) : 0;
-  const lift = .95 * Math.sin(Math.PI * airborne);
-  const crouch = jumping ? .21 * Math.max(0, 1 - Math.abs(progress - .12) / .13, 1 - Math.abs(progress - .91) / .09) : 0;
-  const yaw = spin ? 4 * Math.PI * (.65 * progress + .35 * (1 - Math.cos(Math.PI * progress)) / 2) : airborne * Math.PI * 2;
-  const stroke = Math.min(1, Math.hypot(skater.vx, skater.vz) / 4.9);
-  return {
-    heading: skater.heading + yaw, lift, crouch, spin, jump: jumping, lean: skater.lean * .14,
-    stride: animate && !trick ? Math.sin(skater.stride) * stroke : 0,
-  };
-}
+const coachPose = {
+  heading: SKATE_COACH.heading, lift: 0, sharpness: 0,
+  rig: {
+    ...skateGlideRig(), leftElbow: [-.31, 1.31, .18], rightElbow: [.31, 1.31, .19],
+    leftHand: [-.22, 1.18, .31], rightHand: [.19, 1.18, .31],
+  },
+};
 
 function paintRinkFigure(ctx, camera, actor, pose, coach = false) {
-  const { heading, lift, stride, crouch, lean, spin, jump } = pose;
+  const { heading, lift, rig, sharpness, toe } = pose;
   const cos = Math.cos(heading);
   const sin = Math.sin(heading);
-  const local = (side, forward, y) => ({
-    x: actor.x + (side + lean * y) * cos + forward * sin,
-    z: actor.z - (side + lean * y) * sin + forward * cos,
-    y: y + lift,
+  const local = ([x, y, z], side = 0, up = 0, forward = 0) => ({
+    x: actor.x + (x + side) * cos + (z + forward) * sin,
+    z: actor.z - (x + side) * sin + (z + forward) * cos,
+    y: y + up + lift,
   });
   const foot = camera.point(actor);
-  const chest = camera.point(local(0, 0, 1.35 - crouch));
+  const chest = camera.point(local(rig.shoulder));
   if (!foot || !chest || chest.x < -200 || chest.x > ctx.canvas.width + 200) return;
   const scale = chest.scale;
   const cloth = coach ? "#264656" : "#713f69";
@@ -240,51 +233,49 @@ function paintRinkFigure(ctx, camera, actor, pose, coach = false) {
     for (const { panel } of ordered) paint(panel);
   }
 
-  for (const side of [-1, 1]) {
-    const swing = stride * side;
-    const stagger = spin || jump ? side * .08 : side * (side > 0 ? .17 : .135);
-    limb(local(side * .15, 0, .94 - crouch), local(stagger + side * Math.abs(swing) * .12, swing * .18 + crouch, .49),
-      local(stagger + side * Math.max(0, -swing) * .16, swing * .41, .095 + (jump ? .12 : Math.max(0, -swing) * .10)), bottom, coach ? .17 : .136);
-    const blade = jump ? .15 : Math.max(0, -swing) * .10;
-    const toe = stagger + side * Math.max(0, -swing) * .16;
-    camera.line([local(toe, swing * .41 - .10, blade + .034), local(toe, swing * .41 + .16, blade + .034)], "#5e7785", scale * .041);
-    camera.line([local(toe, swing * .41 - .09, blade + .092), local(toe, swing * .41 + .14, blade + .092)], coach ? "#253740" : "#ffefd8", scale * .105);
+  const sides = ["left", "right"].sort((a, b) => camera.view(local(rig[b + "Foot"])).z - camera.view(local(rig[a + "Foot"])).z);
+  for (const side of sides) {
+    const sign = side === "left" ? -1 : 1;
+    const ankle = rig[side + "Foot"];
+    limb(local(rig.hip, sign * .135), local(rig[side + "Knee"]), local(ankle), bottom, coach ? .17 : .136);
+    const heelRise = toe === side ? .085 : 0;
+    const toeDrop = toe === side ? -.026 : 0;
+    camera.line([local(ankle, 0, -.055 + heelRise, -.12), local(ankle, 0, -.066 + toeDrop, .174)], "#526e82", scale * .039);
+    camera.line([local(ankle, 0, heelRise, -.09), local(ankle, 0, toeDrop, .15)], coach ? "#253740" : "#ffefd8", scale * .115);
+    if (!coach) camera.line([local(ankle, 0, .025, .065), local(ankle, 0, .02 + toeDrop, .12)], "#be9d9e", scale * .022);
   }
   if (!coach) {
-    const flare = spin ? .39 : .30;
+    const flare = .28 + sharpness * .17;
     const pleats = Array.from({ length: 8 }, (_, index) => [index, index + 1].map(step => {
       const angle = step * Math.PI / 4;
       return { x: Math.cos(angle), z: Math.sin(angle) };
     })).map(([a, b]) => [
-      local(a.x * .17, a.z * .105, 1.05 - crouch), local(b.x * .17, b.z * .105, 1.05 - crouch),
-      local(b.x * flare, b.z * flare * .72, .79 - crouch), local(a.x * flare, a.z * flare * .72, .79 - crouch),
+      local(rig.hip, a.x * .17, .10, a.z * .105), local(rig.hip, b.x * .17, .10, b.z * .105),
+      local(rig.hip, b.x * flare, -.145, b.z * flare * .72), local(rig.hip, a.x * flare, -.145, a.z * flare * .72),
     ]);
     fabric(pleats, panel => {
       camera.face(panel, "#8a4b7d");
       camera.line(panel.slice(2), seam, scale * .032);
     });
   }
-  const shoulders = 1.54 - crouch;
   const shoulderWidth = coach ? .31 : .24;
   const waist = coach ? .24 : .165;
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const jacket = corners.map(([a, b], index) => {
     const [c, d] = corners[(index + 1) % corners.length];
     return [
-      local(a * shoulderWidth, b * .121, shoulders), local(c * shoulderWidth, d * .121, shoulders),
-      local(c * waist, d * .107, 1.01 - crouch), local(a * waist, b * .107, 1.01 - crouch),
+      local(rig.shoulder, a * shoulderWidth, 0, b * .121), local(rig.shoulder, c * shoulderWidth, 0, d * .121),
+      local(rig.hip, c * waist, .08, d * .107), local(rig.hip, a * waist, .08, b * .107),
     ];
   });
   fabric(jacket, panel => {
     camera.face(panel, cloth);
     camera.line(panel, "#392b43", scale * .025, true);
   });
-  for (const side of [-1, 1]) {
-    const shoulder = local(side * shoulderWidth, 0, shoulders);
-    const handReach = coach ? .26 : spin ? .15 : jump ? .47 : .43 + Math.abs(stride) * .25 + side * .035;
-    const handY = coach ? 1.19 : spin ? 1.31 - crouch : jump ? 1.79 - crouch : 1.12 - crouch + Math.abs(stride) * .25 - side * .035;
-    const hand = local(side * handReach, coach || spin ? .31 : -stride * side * .17, handY);
-    limb(shoulder, local(side * (spin ? .34 : handReach * .83), .10, shoulders - .13), hand, cloth, .125);
+  for (const side of sides) {
+    const shoulder = local(rig.shoulder, (side === "left" ? -1 : 1) * shoulderWidth);
+    const hand = local(rig[side + "Hand"]);
+    limb(shoulder, local(rig[side + "Elbow"]), hand, cloth, .125);
     const palm = camera.point(hand);
     if (palm) {
       ctx.fillStyle = skin;
@@ -293,7 +284,7 @@ function paintRinkFigure(ctx, camera, actor, pose, coach = false) {
       ctx.fill();
     }
   }
-  const head = camera.point(local(0, .01, 1.735 - crouch));
+  const head = camera.point(local(rig.head));
   if (!head) return;
   ctx.fillStyle = skin;
   ctx.beginPath();
@@ -304,15 +295,28 @@ function paintRinkFigure(ctx, camera, actor, pose, coach = false) {
   ctx.ellipse(head.x, head.y - scale * .055, scale * .127, scale * (coach ? .085 : .104), 0, 0, Math.PI * 2);
   ctx.fill();
   if (coach) {
-    camera.line([local(-.18, .12, 1.49), local(0, .155, 1.46), local(.20, .11, 1.49)], "#e0ca9a", scale * .08);
-    camera.face([local(-.20, .334, 1.40), local(.16, .334, 1.40), local(.17, .35, 1.03), local(-.21, .35, 1.03)], "#c99d61");
-    camera.line([local(-.13, .34, 1.33), local(.11, .34, 1.33)], "#fff0bf", scale * .032);
+    camera.line([local([-.18, 1.49, .12]), local([0, 1.46, .155]), local([.20, 1.49, .11])], "#e0ca9a", scale * .08);
+    camera.face([local([-.20, 1.40, .334]), local([.16, 1.40, .334]), local([.17, 1.03, .35]), local([-.21, 1.03, .35])], "#c99d61");
+    camera.line([local([-.13, 1.33, .34]), local([.11, 1.33, .34])], "#fff0bf", scale * .032);
   } else {
-    ctx.fillStyle = "#4b3340";
-    ctx.beginPath();
-    ctx.arc(head.x, head.y - scale * .115, scale * .074, 0, Math.PI * 2);
-    ctx.fill();
-    camera.line([local(-.16, -.14, 1.42 - crouch), local(0, -.145, 1.35 - crouch), local(.16, -.14, 1.42 - crouch)], seam, scale * .026);
+    const face = camera.view(local(rig.head, 0, 0, .13)).z < camera.view(local(rig.head, 0, 0, -.13)).z;
+    if (face) {
+      ctx.fillStyle = "#352838";
+      for (const offset of [-.044, .044]) {
+        const eye = camera.point(local(rig.head, offset, -.02, .10));
+        if (eye) ctx.fillRect(eye.x, eye.y, Math.max(1, scale * .021), Math.max(1, scale * .021));
+      }
+    } else {
+      const bun = camera.point(local(rig.head, 0, .105, -.08));
+      if (bun) {
+        ctx.fillStyle = "#4b3340";
+        ctx.beginPath();
+        ctx.arc(bun.x, bun.y, scale * .074, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      camera.line([local(rig.shoulder, -.16, -.12, -.14), local(rig.shoulder, 0, -.19, -.145),
+        local(rig.shoulder, .16, -.12, -.14)], seam, scale * .026);
+    }
   }
 }
 
@@ -329,10 +333,10 @@ export function paintSkatingRink(ctx, session, animate = true) {
     draw: () => paintCoachBench(camera),
   }, {
     depth: camera.view(SKATE_COACH).z,
-    draw: () => paintRinkFigure(ctx, camera, SKATE_COACH, { heading: SKATE_COACH.heading, stride: 0, lift: 0, crouch: 0, lean: 0 }, true),
+    draw: () => paintRinkFigure(ctx, camera, SKATE_COACH, coachPose, true),
   }, {
     depth: camera.view(session.skater).z,
-    draw: () => paintRinkFigure(ctx, camera, session.skater, skatePose(session, animate)),
+    draw: () => paintRinkFigure(ctx, camera, session.skater, getSkatePose(session, animate)),
   });
   items.sort((a, b) => b.depth - a.depth);
   for (const { depth, draw } of items) draw(depth);
