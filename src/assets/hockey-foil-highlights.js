@@ -2,10 +2,6 @@ function nhlHighlightVideo(id) {
   return "https://players.brightcove.net/6415718365001/D3UCGynRWU_default/index.html?videoId=" + id + "&autoplay=true&playsinline=true";
 }
 
-function youtubeHighlightVideo(id) {
-  return "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1";
-}
-
 function nhlGameClip(clipTitle, clipUrl) {
   const id = clipUrl.slice(clipUrl.lastIndexOf("-") + 1);
   return { clipTitle, clipUrl, video: nhlHighlightVideo(id) };
@@ -14,8 +10,8 @@ function nhlGameClip(clipTitle, clipUrl) {
 export const HOCKEY_FOIL_HIGHLIGHTS = {
   "cole-caufield": {
     text: "His first NHL goal was the overtime winner in a 3–2 victory over Ottawa on May 1, 2021.",
-    url: "https://www.youtube.com/watch?v=jit5gWL5L6M",
-    video: youtubeHighlightVideo("jit5gWL5L6M"),
+    url: "https://www.nhl.com/news/ottawa-senators-montreal-canadiens-game-recap-324220454",
+    video: nhlHighlightVideo("6335903080112"),
   },
   "nick-suzuki": {
     text: "In 2025–26, he became the first Canadien since Mats Näslund in 1985–86 to reach 100 points in a season.",
@@ -84,8 +80,8 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   },
   "ivar-stenberg": {
     text: "He had two assists and sealed Sweden’s 2026 World Juniors gold with an empty-net goal against Czechia.",
-    url: "https://www.youtube.com/watch?v=q3fnKBVRwhM",
-    video: youtubeHighlightVideo("q3fnKBVRwhM"),
+    url: "https://www.iihf.com/en/events/2026/wm20/gamecenter/playbyplay/68826/29-swe-vs-cze",
+    ...nhlGameClip("First NHL goal against Boston", "https://www.nhl.com/sharks/video/bos-sjs-stenberg-scores-ppg-against-jeremy-swayman-6406823976112"),
   },
   "luca-cagnoni": {
     text: "He scored 90 points with Portland in 2023–24, the first WHL defenceman to hit that mark in 30 years.",
