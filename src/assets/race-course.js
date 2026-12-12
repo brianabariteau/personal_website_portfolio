@@ -67,7 +67,48 @@ function offset(point, width) {
   };
 }
 
-export function createRaceScenery(circuit, start) {
+function racePitLane(circuit, garageCount) {
+  const distanceAt = (x, y) => circuit.nearest(x * WORLD_SCALE, y * WORLD_SCALE).distance;
+  const entry = distanceAt(271, 241);
+  const exit = distanceAt(86, 219);
+  const laneStart = distanceAt(233, 226);
+  const laneEnd = distanceAt(130, 226);
+  const smooth = fraction => {
+    const t = Math.min(1, Math.max(0, fraction));
+    return t * t * (3 - 2 * t);
+  };
+  const pitPoint = distance => {
+    const along = modulo(distance, circuit.length);
+    const blend = Math.min(smooth((along - entry) / (laneStart - entry)), smooth((exit - along) / (exit - laneEnd)));
+    return offset(circuit.at(distance), -37 * blend);
+  };
+  function at(distance, look = 5) {
+    const before = pitPoint(distance - look);
+    const after = pitPoint(distance + look);
+    return { ...pitPoint(distance), angle: Math.atan2(after.y - before.y, after.x - before.x) };
+  }
+  const length = laneEnd - laneStart;
+  const a = offset(at(laneStart), -18);
+  const b = offset(at(laneEnd), -18);
+  const center = at((laneStart + laneEnd) / 2);
+  const garages = Array.from({ length: garageCount }, (_, index) => laneStart + (index + .5) * length / garageCount);
+  const sections = Math.ceil((exit - entry) / 3);
+  const line = Array.from({ length: sections + 1 }, (_, index) => {
+    const distance = entry + (exit - entry) * index / sections;
+    return at(distance);
+  });
+  const pavement = width => [
+    ...line.map(point => offset(point, width)),
+    ...line.map(point => offset(point, -width)).reverse(),
+  ];
+  return {
+    ...center, a, b, depth: 9, height: 9, line, at, entry, exit, garages,
+    apron: [a, b, offset(at(laneEnd), 2), offset(at(laneStart), 2)],
+    shoulder: pavement(10), road: pavement(8.5),
+  };
+}
+
+export function createRaceScenery(circuit, start, garageCount = 11) {
   const kerbs = [];
   const corners = [];
   const road = [[], []];
@@ -139,10 +180,7 @@ export function createRaceScenery(circuit, start) {
   const basin = [[260, 280], [620, 278], [692, 278], [692, 410], [260, 410]].map(mapPoint);
   const buoys = Array.from({ length: 24 }, (_, index) =>
     mapPoint([294 + (index % 12) * 26, 299 + Math.floor(index / 12) * 23]));
-  const pit = {
-    a: mapPoint([191, 249]), b: mapPoint([92, 251]),
-    depth: 15, height: 13, x: 143 * WORLD_SCALE, y: 258 * WORLD_SCALE,
-  };
+  const pit = racePitLane(circuit, garageCount);
   const wall = {
     a: mapPoint([290, 266]), b: mapPoint([246, 250]),
     x: 268 * WORLD_SCALE, y: 259 * WORLD_SCALE,
@@ -157,7 +195,8 @@ export function createRaceScenery(circuit, start) {
       if (clearance < ROAD_HALF_WIDTH + 6 + size * .52) continue;
       if (tree.x > 255 * WORLD_SCALE && tree.y > 270 * WORLD_SCALE) continue;
       if (grandstands.some(stand => Math.hypot(tree.x - stand.x, tree.y - stand.y) < stand.span * .57 + 13)) continue;
-      if ([pit, wall].some(prop => Math.hypot(tree.x - prop.x, tree.y - prop.y) < 62)) continue;
+      if (tree.y > 230 * WORLD_SCALE && tree.x > 70 * WORLD_SCALE && tree.x < 285 * WORLD_SCALE) continue;
+      if (Math.hypot(tree.x - wall.x, tree.y - wall.y) < 45) continue;
       if (trees.some(prior => Math.hypot(tree.x - prior.x, tree.y - prior.y) < 13)) continue;
       trees.push({ ...tree, size });
     }

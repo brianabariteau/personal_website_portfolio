@@ -151,12 +151,14 @@
                 <div class="race-window">
                   <div class="race-bar">
                     <span class="race-circuit-name">Circuit Gilles-Villeneuve · Montréal</span>
-                    <span data-race-progress role="status">0 / 3 stops explored</span>
+                    <button class="race-position" type="button" data-race-order aria-label="Race order" aria-haspopup="dialog" disabled><span data-race-position>P6 / 22</span></button>
+                    <span class="race-lap" data-race-progress aria-live="polite">Lap 1 / 3</span>
                     <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
                     <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
                     <button class="race-exit" type="button" data-race-exit>Back to book</button>
                   </div>
-                  <canvas class="race-track" data-race-track tabindex="-1" aria-label="Drive the Ferrari around Circuit Gilles-Villeneuve" aria-describedby="race-help"></canvas>
+                  <canvas class="race-track" data-race-track tabindex="-1" aria-label="Race Charles Leclerc’s Ferrari number 16 around Circuit Gilles-Villeneuve" aria-describedby="race-help"></canvas>
+                  <div class="race-timing" data-race-timing aria-label="Live race leaders" hidden></div>
                   <div class="race-start" data-race-start hidden>
                     <div class="start-lights" aria-hidden="true">
                       <span></span><span></span><span></span><span></span><span></span>
@@ -164,7 +166,7 @@
                     <p class="start-message" data-start-message role="status">Wait for lights out</p>
                   </div>
                   <button class="race-enter" type="button" aria-haspopup="dialog" data-race-enter>
-                    <span class="game-invitation">Click on the track</span>
+                    <span class="game-invitation">Start the race</span>
                   </button>
                 </div>
                 <div class="race-actions">
@@ -174,9 +176,10 @@
                     <button type="button" data-race-control="brake">Brake</button>
                     <button type="button" data-race-control="throttle">Drive</button>
                   </div>
-                  <button class="race-index-button" type="button" data-race-index>Project index</button>
+                  <button class="race-pit-button" type="button" data-race-pit aria-keyshortcuts="P" aria-pressed="false" disabled>Pit lane</button>
                 </div>
-                <p class="race-help" id="race-help">Hold Drive to reach the glowing markers.<span class="race-key-help"> Use arrow keys or WASD to drive.</span></p>
+                <p class="race-help" id="race-help"><span data-race-hint>Race as Leclerc · Ferrari #16</span><span class="race-key-help"> · Arrow keys or WASD</span></p>
+                <button type="button" class="race-near-garage" data-race-near-garage aria-haspopup="dialog" hidden></button>
                 <div class="race-panel" data-race-panel role="dialog" aria-labelledby="race-panel-title" hidden>
                   <div class="race-card">
                     <div class="race-card-header">
@@ -184,20 +187,23 @@
                       <button type="button" data-race-close aria-label="Back to the track">×</button>
                     </div>
                     <div class="race-project-index" data-race-project-index hidden>
-                      <button type="button" data-race-stop="0">1. MythoBattle</button>
-                      <button type="button" data-race-stop="1">2. Personal Portfolio</button>
-                      <button type="button" data-race-stop="2">3. Open project slot</button>
+                      {% for garage in raceGarages %}
+                      <button type="button" data-race-stop="{{ forloop.index0 }}" style="--garage-color: {{ garage.color }}">
+                        <span class="race-garage-team">{{ forloop.index }} · {{ garage.team | escape }}</span>{{ garage.title | escape }}
+                      </button>
+                      {% endfor %}
                     </div>
-                    <div class="race-project" data-race-project="0" data-title="MythoBattle" hidden>
-                      <p>A Web Programming I project. Choose from 20 Greek gods and battle in single-player or share a screen for a local match.</p>
-                      <a href="https://github.com/brianabariteau/MythoBattle" target="_blank" rel="noopener">View on GitHub</a>
+                    {% for garage in raceGarages %}
+                    <div class="race-project" data-race-project="{{ forloop.index0 }}" data-title="{{ garage.title | escape }}" hidden>
+                      <p class="race-garage-team">Garage {{ forloop.index }} · {{ garage.team | escape }}</p>
+                      <p>{{ garage.description | escape }}</p>
+                      <a href="{{ garage.href | escape }}"{% if garage.external %} target="_blank" rel="noopener"{% endif %}>{{ garage.action | escape }}</a>
+                      <button type="button" data-race-garages>All garages</button>
                     </div>
-                    <div class="race-project" data-race-project="1" data-title="Personal Portfolio" hidden>
-                      <p>An Eleventy portfolio with a moving library scene, a draggable book, and a playable circuit. You’re exploring it now.</p>
-                      <a href="https://github.com/brianabariteau/personal_website_portfolio" target="_blank" rel="noopener">View on GitHub</a>
-                    </div>
-                    <div class="race-project" data-race-project="2" data-title="Open project slot" hidden>
-                      <p>This stop is reserved for the next project.</p>
+                    {% endfor %}
+                    <div data-race-results hidden>
+                      <ol class="race-results" data-race-results-list></ol>
+                      <button type="button" data-race-restart hidden>Race again</button>
                     </div>
                   </div>
                 </div>

@@ -1,12 +1,9 @@
 import { paintChase } from "./race-chase.js";
 import { createCircuit, createRaceScenery, WORLD_SCALE } from "./race-course.js";
+import { createRaceField, raceCarPose, RACE_TEAMS, RACE_LAPS, RACE_MAX_SPEED } from "./race-field.js";
 
 const WIDTH = 640;
 const HEIGHT = 284;
-const MAX_SPEED = 168;
-const MARKER_RADIUS = 16;
-const LANE_LIMIT = 10;
-const GRID_SPACING = 34;
 const PORTAL_DURATION = 580;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -31,13 +28,12 @@ export function initializeProjectRace(race, sound) {
 
   const circuit = createCircuit();
   const stopAt = (x, y) => circuit.nearest(x * WORLD_SCALE, y * WORLD_SCALE).distance;
-  const startLine = stopAt(145, 226);
-  const checkpoints = [
-    stopAt(101, 117),
-    stopAt(627, 208),
-    stopAt(364, 248),
-  ].map(distance => ({ ...circuit.at(distance), distance, discovered: false }));
-  const scenery = createRaceScenery(circuit, startLine);
+  const startLine = stopAt(139, 226);
+  const scenery = createRaceScenery(circuit, startLine, RACE_TEAMS.length);
+  const field = createRaceField(circuit, startLine, scenery.pit);
+  const { player } = field;
+  scenery.pit.teams = RACE_TEAMS;
+  scenery.grid = field.cars.map(car => raceCarPose(circuit, car.gridDistance, car.gridLane));
   paintMap(mapContext, circuit, scenery);
 
   const panel = race.querySelector("[data-race-panel]");
@@ -48,7 +44,15 @@ export function initializeProjectRace(race, sound) {
   const panelTitle = race.querySelector("#race-panel-title");
   const projectIndex = race.querySelector("[data-race-project-index]");
   const projects = [...race.querySelectorAll("[data-race-project]")];
-  const indexButton = race.querySelector("[data-race-index]");
+  const pitButton = race.querySelector("[data-race-pit]");
+  const nearGarage = race.querySelector("[data-race-near-garage]");
+  const orderButton = race.querySelector("[data-race-order]");
+  const position = race.querySelector("[data-race-position]");
+  const timing = race.querySelector("[data-race-timing]");
+  const results = race.querySelector("[data-race-results]");
+  const resultsList = race.querySelector("[data-race-results-list]");
+  const restart = race.querySelector("[data-race-restart]");
+  const hint = race.querySelector("[data-race-hint]");
   const closeButton = race.querySelector("[data-race-close]");
   const progress = race.querySelector("[data-race-progress]");
   const speedReading = race.querySelector("[data-race-speed]");
@@ -72,12 +76,10 @@ export function initializeProjectRace(race, sound) {
   let viewHeight;
   let frame;
   let lastTime;
-  let distance = startLine - GRID_SPACING;
-  let speed = 0;
-  let lane = 0;
   let steering = 0;
-  let blockedCheckpoint = -1;
   let returnFocus = track;
+  let timingKey = "";
+  let garageIndex = -1;
 
   function driving(action) {
     return [...heldKeys].some(key => keys.get(key) === action)
@@ -93,7 +95,7 @@ export function initializeProjectRace(race, sound) {
   function pause() {
     cancelAnimationFrame(frame);
     frame = lastTime = undefined;
-    speed = steering = 0;
+    player.speed = steering = 0;
     heldKeys.clear();
     // A held button keeps pointer capture until release so the card cannot receive the tap.
     pointers.clear();
@@ -104,52 +106,29 @@ export function initializeProjectRace(race, sound) {
 
   function drive() {
     syncControls();
-    if (active && immersive && started && !returning && panel.hidden && frame === undefined) {
+    if (active && immersive && started && !returning && panel.hidden && !document.hidden && frame === undefined) {
       frame = requestAnimationFrame(tick);
     }
-  }
-
-  function pose() {
-    const point = circuit.at(distance);
-    return {
-      x: point.x - Math.sin(point.angle) * lane,
-      y: point.y + Math.cos(point.angle) * lane,
-      angle: point.angle,
-    };
   }
 
   function tick(time) {
     frame = undefined;
     const step = Math.min(.04, (time - (lastTime ?? time)) / 1000);
     lastTime = time;
-    const accelerate = driving("throttle");
+    const throttle = driving("throttle");
     const brake = driving("brake");
     steering = Number(driving("right")) - Number(driving("left"));
-    speed = Math.max(0, Math.min(MAX_SPEED, speed + (brake ? -285 : accelerate ? 134 : -72) * step));
-    if (speed > 0) {
-      lane = Math.max(-LANE_LIMIT, Math.min(LANE_LIMIT, lane + steering * speed * step * .29));
-      if (!steering) lane *= Math.max(0, 1 - 1.2 * step);
-      distance += speed * step;
-    }
-
-    const car = pose();
-    updateDrivingSound(accelerate, brake, car);
-    const crossing = checkpoints.findIndex(point => Math.hypot(car.x - point.x, car.y - point.y) <= MARKER_RADIUS);
-    if (crossing !== blockedCheckpoint) {
-      blockedCheckpoint = crossing;
-      if (crossing !== -1) {
-        openPanel(crossing, track);
-        return;
-      }
-    }
+    field.advance(step, { throttle, brake, steer: steering });
+    const car = raceCarPose(player.pit ? scenery.pit : circuit, player.distance, player.lane);
+    updateDrivingSound(throttle, brake, car);
     render(car);
-    if (accelerate || speed > 0) frame = requestAnimationFrame(tick);
+    if (field.racing || throttle || player.speed > 0) frame = requestAnimationFrame(tick);
     else lastTime = undefined;
   }
 
-  function updateDrivingSound(throttle = false, braking = false, car = pose()) {
+  function updateDrivingSound(throttle = false, braking = false, car = raceCarPose(player.pit ? scenery.pit : circuit, player.distance, player.lane)) {
     if (!active || !immersive || !started || returning || !panel.hidden || document.hidden) return;
-    const speedFraction = speed / MAX_SPEED;
+    const speedFraction = player.speed / RACE_MAX_SPEED;
     const crowd = grandstandSound(car, scenery.grandstands);
     sound.updateRace({
       speed: speedFraction,
@@ -160,18 +139,78 @@ export function initializeProjectRace(race, sound) {
     });
   }
 
-  function render(car = pose()) {
+  function updateRaceHud() {
+    const order = field.order();
+    const place = order.indexOf(player) + 1;
+    const positionLabel = "P" + place + " / " + order.length;
+    if (position.textContent !== positionLabel) position.textContent = positionLabel;
+    const lap = player.finishedAt === null ? "Lap " + field.lap() + " / " + RACE_LAPS : "Finished";
+    if (progress.textContent !== lap) progress.textContent = lap;
+    const pitting = field.pitRequested;
+    const buttonText = player.pit ? "Garages" : pitting ? "Pit queued" : "Pit lane";
+    if (pitButton.textContent !== buttonText) {
+      pitButton.textContent = buttonText;
+      if (player.pit) {
+        pitButton.removeAttribute("aria-pressed");
+        pitButton.setAttribute("aria-haspopup", "dialog");
+      } else {
+        pitButton.setAttribute("aria-pressed", String(pitting));
+        pitButton.removeAttribute("aria-haspopup");
+      }
+    }
+    const message = player.pit ? "Pit limiter · Open the project garages" :
+      pitting ? "Pit entry on the next approach" : player.finishedAt !== null ? "Race complete · Pit lane stays open" :
+      "Leclerc · Ferrari #16";
+    if (hint.textContent !== message) hint.textContent = message;
+    const lapDistance = ((player.distance % circuit.length) + circuit.length) % circuit.length;
+    const nearest = immersive && player.pit ?
+      scenery.pit.garages.findIndex(distance => Math.abs(distance - lapDistance) < 6.8) : -1;
+    if (garageIndex !== nearest) {
+      garageIndex = nearest;
+      nearGarage.hidden = nearest < 0;
+      if (nearest >= 0) nearGarage.textContent = "Garage " + (nearest + 1) + " · " + projects[nearest].dataset.title;
+    }
+    const leaders = order.slice(0, 3);
+    if (place > 3) leaders.push(player);
+    const nextKey = leaders.map(car => car.code).join() + place;
+    if (timingKey === nextKey) return;
+    timingKey = nextKey;
+    timing.replaceChildren(...leaders.map(car => raceOrderRow(car, order.indexOf(car) + 1, true)));
+  }
+
+  function raceOrderRow(car, place, compact = false) {
+    const row = document.createElement(compact ? "div" : "li");
+    row.style.setProperty("--race-team", car.team.color);
+    row.classList.toggle("is-player", car === player);
+    const positionCell = document.createElement("span");
+    positionCell.textContent = place;
+    const driver = document.createElement("strong");
+    driver.textContent = compact ? car.code : car.name;
+    const details = document.createElement("span");
+    details.textContent = "#" + car.number + (compact ? "" : " · " + car.team.name);
+    row.append(positionCell, driver, details);
+    return row;
+  }
+
+  function render(car) {
+    const route = player.pit ? scenery.pit : circuit;
+    const position = car ?? raceCarPose(route, player.distance, player.lane);
     if (immersive) {
-      paintChase(context, { width: viewWidth, height: viewHeight, circuit, scenery, car, distance, lane, steering, checkpoints, map, mapScale: WORLD_SCALE });
-    } else paintOverhead(context, car);
-    const label = Math.round(speed / MAX_SPEED * 276) + " km/h";
+      const rivals = field.cars.filter(car => car !== player).map(car => ({ ...car, ...raceCarPose(circuit, car.distance, car.lane) }));
+      paintChase(context, { width: viewWidth, height: viewHeight, route, scenery, car: position, player, rivals,
+        distance: player.distance, lane: player.lane, steering, circuitLength: circuit.length, map, mapScale: WORLD_SCALE });
+    } else paintOverhead(context, position);
+    updateRaceHud();
+    const label = Math.round(player.speed / RACE_MAX_SPEED * 276) + " km/h";
     if (speedReading.textContent !== label) speedReading.textContent = label;
   }
 
-  function paintOverhead(target, car = pose()) {
+  function paintOverhead(target, car = raceCarPose(player.pit ? scenery.pit : circuit, player.distance, player.lane)) {
     target.drawImage(map, 0, 0, WIDTH, HEIGHT);
-    checkpoints.forEach((point, index) => paintCheckpoint(target, onMap(point), index));
-    paintCar(target, onMap(car), steering);
+    for (const rival of field.cars) {
+      if (rival !== player) paintCar(target, onMap(raceCarPose(circuit, rival.distance, rival.lane)), rival, false);
+    }
+    paintCar(target, onMap(car), player, true);
   }
 
   function sizeTrack() {
@@ -195,6 +234,7 @@ export function initializeProjectRace(race, sound) {
       for (const lamp of lamps) lamp.removeAttribute("data-lit");
       startMessage.textContent = "Lights out";
       started = true;
+      pitButton.disabled = false;
       sound.lightsOut();
       updateDrivingSound(driving("throttle"), driving("brake"));
       drive();
@@ -207,11 +247,8 @@ export function initializeProjectRace(race, sound) {
   function resetRace() {
     clearTimeout(signalTimer);
     started = false;
-    distance = startLine - GRID_SPACING;
-    lane = 0;
-    blockedCheckpoint = -1;
-    for (const checkpoint of checkpoints) checkpoint.discovered = false;
-    progress.textContent = "0 / " + checkpoints.length + " stops explored";
+    field.reset();
+    pitButton.disabled = true;
     for (const lamp of lamps) lamp.removeAttribute("data-lit");
     startMessage.textContent = "Wait for lights out";
     pause();
@@ -279,6 +316,8 @@ export function initializeProjectRace(race, sound) {
     dialogue.append(race);
     dialogue.showModal();
     immersive = true;
+    timing.hidden = false;
+    orderButton.disabled = false;
     track.tabIndex = 0;
     sizeTrack();
     render();
@@ -299,6 +338,8 @@ export function initializeProjectRace(race, sound) {
   function finishExit(focus) {
     stopPortal();
     returning = immersive = false;
+    timing.hidden = true;
+    orderButton.disabled = true;
     race.inert = false;
     delete dialogue.dataset.returning;
     track.tabIndex = -1;
@@ -336,23 +377,26 @@ export function initializeProjectRace(race, sound) {
 
   function setPanelOpen(open) {
     panel.hidden = !open;
-    track.inert = drivingArea.inert = indexButton.inert = enterButton.inert = open;
+    track.inert = drivingArea.inert = nearGarage.inert = pitButton.inert = orderButton.inert = enterButton.inert = open;
   }
 
-  function openPanel(index, opener) {
-    if (!active || returning) return;
+  function openPanel(section, opener, index) {
+    if (!active || !immersive || returning || (section !== "order" && !player.pit)) return;
     if (panel.hidden) returnFocus = opener;
     pause();
-    projectIndex.hidden = index !== undefined;
+    projectIndex.hidden = section !== "garages";
+    results.hidden = section !== "order";
     for (const [position, project] of projects.entries()) project.hidden = position !== index;
-    if (index === undefined) {
-      panelTitle.textContent = "Project index";
+    if (section === "order") {
+      const order = field.order();
+      panelTitle.textContent = player.finishedAt === null ? "Race order" : "Race results";
+      resultsList.replaceChildren(...order.map((car, position) => raceOrderRow(car, position + 1)));
+      restart.hidden = player.finishedAt === null;
+    } else if (section === "garages") {
+      panelTitle.textContent = "Pit lane garages";
     } else {
-      checkpoints[index].discovered = true;
-      progress.textContent = checkpoints.filter(point => point.discovered).length + " / " + checkpoints.length + " stops explored";
       panelTitle.textContent = projects[index].dataset.title;
       sound.projectOpened();
-      render();
     }
     setPanelOpen(true);
     panelTitle.focus({ preventScroll: true });
@@ -364,6 +408,16 @@ export function initializeProjectRace(race, sound) {
     if (focus) {
       returnFocus.focus({ preventScroll: true });
       updateDrivingSound();
+      drive();
+    }
+  }
+
+  function usePit() {
+    if (!started || !immersive || returning || !panel.hidden) return;
+    if (player.pit) openPanel("garages", pitButton);
+    else {
+      field.togglePitRequest();
+      render();
     }
   }
 
@@ -373,10 +427,20 @@ export function initializeProjectRace(race, sound) {
       closePanel();
       return;
     }
+    if (!panel.hidden) return;
     const key = event.key.toLowerCase();
+    if (key === "enter" && event.target === track && garageIndex >= 0) {
+      event.preventDefault();
+      openPanel("project", track, garageIndex);
+      return;
+    }
+    if (key === "p" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      usePit();
+      return;
+    }
     if (!immersive || !keys.has(key) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    if (!event.repeat && panel.hidden) {
+    if (!event.repeat) {
       heldKeys.add(key);
       drive();
     }
@@ -419,17 +483,31 @@ export function initializeProjectRace(race, sound) {
     sizeTrack();
     render();
   });
-  indexButton.addEventListener("click", () => openPanel(undefined, indexButton));
+  pitButton.addEventListener("click", usePit);
+  nearGarage.addEventListener("click", () => {
+    if (garageIndex >= 0) openPanel("project", nearGarage, garageIndex);
+  });
+  orderButton.addEventListener("click", () => openPanel("order", orderButton));
+  restart.addEventListener("click", () => {
+    closePanel(false);
+    resetRace();
+    track.focus({ preventScroll: true });
+    startSignal.hidden = false;
+    startCountdown();
+  });
   closeButton.addEventListener("click", () => closePanel());
   for (const button of projectIndex.querySelectorAll("[data-race-stop]")) {
-    button.addEventListener("click", () => openPanel(Number(button.dataset.raceStop), indexButton));
+    button.addEventListener("click", () => openPanel("project", pitButton, Number(button.dataset.raceStop)));
+  }
+  for (const button of race.querySelectorAll("[data-race-garages]")) {
+    button.addEventListener("click", () => openPanel("garages", pitButton));
   }
   window.addEventListener("blur", () => { if (active) pause(); });
-  window.addEventListener("focus", () => updateDrivingSound());
+  window.addEventListener("focus", () => { updateDrivingSound(); drive(); });
   document.addEventListener("visibilitychange", () => {
     if (!active) return;
     if (document.hidden) pause();
-    else updateDrivingSound();
+    else { updateDrivingSound(); drive(); }
   });
 
   sizeTrack();
@@ -522,6 +600,13 @@ function paintMap(ctx, circuit, scenery) {
   }
 
   ctx.lineJoin = ctx.lineCap = "round";
+  for (const [points, color] of [[scenery.pit.shoulder, "#af9f7f"], [scenery.pit.road, "#465450"], [scenery.pit.apron, "#676f61"]]) {
+    ctx.beginPath();
+    for (const point of points) ctx.lineTo(point.x, point.y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
   ctx.beginPath();
   for (const point of circuit.samples) ctx.lineTo(point.x, point.y);
   ctx.closePath();
@@ -542,6 +627,21 @@ function paintMap(ctx, circuit, scenery) {
     ctx.closePath();
     ctx.fill();
   }
+  for (const point of scenery.grid) {
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.rotate(point.angle);
+    ctx.strokeStyle = "#eee2c59c";
+    ctx.lineWidth = .7;
+    ctx.strokeRect(-5, -4.5, 10, 9);
+    ctx.restore();
+  }
+  ctx.strokeStyle = "#ead1a2";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(scenery.pit.a.x, scenery.pit.a.y);
+  ctx.lineTo(scenery.pit.b.x, scenery.pit.b.y);
+  ctx.stroke();
   ctx.restore();
 
   ctx.fillStyle = "#efcb908a";
@@ -549,33 +649,14 @@ function paintMap(ctx, circuit, scenery) {
   ctx.fillText("CASINO STRAIGHT", 337, 212);
   ctx.fillText("L’ÉPINGLE", 540, 162);
   ctx.fillText("SENNA S", 58, 167);
+  ctx.fillText("PIT LANE", 153, 279);
 }
 
-function paintCheckpoint(ctx, point, index) {
-  ctx.save();
-  ctx.translate(point.x, point.y);
-  ctx.shadowColor = point.discovered ? "#e7d285" : "#ffc764";
-  ctx.shadowBlur = point.discovered ? 9 : 21;
-  ctx.fillStyle = point.discovered ? "#cfc986" : "#ffdc75";
-  ctx.beginPath();
-  ctx.arc(0, 0, 13, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#fff4cd";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = "#42281b";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "800 14px system-ui, sans-serif";
-  ctx.fillText(index + 1, 0, .5);
-  ctx.restore();
-}
-
-function paintCar(ctx, car, steering) {
+function paintCar(ctx, car, driver, player) {
   ctx.save();
   ctx.translate(car.x, car.y);
-  ctx.rotate(car.angle + steering * .12);
+  ctx.rotate(car.angle);
+  ctx.scale(player ? .46 : .32, player ? .46 : .32);
 
   ctx.fillStyle = "#141e1b";
   for (const x of [-11, 5]) {
@@ -587,9 +668,9 @@ function paintCar(ctx, car, steering) {
   ctx.fillRect(10, -10, 4, 20);
   ctx.fillRect(-14, -9, 4, 18);
 
-  ctx.fillStyle = "#da2229";
-  ctx.strokeStyle = "#ffe1ad";
-  ctx.lineWidth = 1;
+  ctx.fillStyle = driver.team.color;
+  ctx.strokeStyle = player ? "#fff0bd" : driver.team.trim;
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(-13, -5);
   ctx.lineTo(-7, -6.5);
@@ -604,7 +685,7 @@ function paintCar(ctx, car, steering) {
   ctx.stroke();
   ctx.fillStyle = "#271e1a";
   ctx.fillRect(-3, -2.5, 6, 5);
-  ctx.fillStyle = "#f6cc75";
+  ctx.fillStyle = driver.team.trim;
   ctx.fillRect(-1, -1.5, 2, 3);
   ctx.restore();
 }
