@@ -2040,6 +2040,12 @@ button.chapter-location {
   --club-light: #fff1ed;
   --club-metal: #a9c3ed;
 }
+.cards-dialog[data-card-set="roma"] {
+  --club-accent: #a82a36;
+  --club-dark: #4d1024;
+  --club-light: #ffecd0;
+  --club-metal: #eab35b;
+}
 .cards-dialog::backdrop { background: #120e0bd4; }
 .cards-desk-header, .cards-panel-header, .cards-pagination {
   display: flex;
@@ -2091,6 +2097,7 @@ button.chapter-location {
 .cards-sport-picker button[data-cards-sport="football"][aria-pressed="true"] { background: #892536; }
 .cards-set-picker button[data-cards-set="barcelona"][aria-pressed="true"] { background: #243c78; }
 .cards-set-picker button[data-cards-set="bayern"][aria-pressed="true"] { background: #a81738; }
+.cards-set-picker button[data-cards-set="roma"][aria-pressed="true"] { background: #7e2439; }
 :is(.cards-sport-picker, .cards-set-picker) button[aria-pressed="true"] {
   border-color: #e7ce9e;
   box-shadow: inset 0 -2px #e7ce9e;

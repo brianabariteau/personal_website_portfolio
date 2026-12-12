@@ -13,7 +13,7 @@ export function seasons(first, last = first) {
 export function firstTeamCareer(team, clubs) {
   return {
     clubs,
-    firstTeam: clubs.find(([club]) => club === team)[1],
+    firstTeam: clubs.find(([club]) => club === team || club === team + " (loan)")?.[1] ?? [],
     topFlight: new Set(clubs.flatMap(([, played, league = played]) => league)).size,
   };
 }

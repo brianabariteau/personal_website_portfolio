@@ -2,10 +2,12 @@ import { createCardCollection, HOCKEY_CARD_SETS } from "./hockey-card-sets.js";
 import { LIVERPOOL_CARD_SET } from "./football-card-set.js";
 import { BARCELONA_CARD_SET } from "./barcelona-card-set.js";
 import { BAYERN_CARD_SET } from "./bayern-card-set.js";
+import { ROMA_CARD_SET } from "./roma-card-set.js";
 import { footballCareer, footballSeasonRanges, FOOTBALL_CAREER_DATE } from "./football-card-careers.js";
 import { barcelonaCareer, BARCELONA_CAREER_DATE } from "./barcelona-card-careers.js";
 import { bayernCareer, BAYERN_CAREER_DATE } from "./bayern-card-careers.js";
-import { FOOTBALL_FOIL_HIGHLIGHTS, BARCELONA_FOIL_HIGHLIGHTS, BAYERN_FOIL_HIGHLIGHTS } from "./football-foil-highlights.js";
+import { romaCareer, ROMA_CAREER_DATE } from "./roma-card-careers.js";
+import { FOOTBALL_FOIL_HIGHLIGHTS, BARCELONA_FOIL_HIGHLIGHTS, BAYERN_FOIL_HIGHLIGHTS, ROMA_FOIL_HIGHLIGHTS } from "./football-foil-highlights.js";
 import { HOCKEY_CARD_PHOTOS } from "./hockey-card-photos.js";
 import { HOCKEY_FOIL_HIGHLIGHTS } from "./hockey-foil-highlights.js";
 import { HOCKEY_PLAYER_STATS, HOCKEY_STATS_DATE } from "./hockey-player-stats.js";
@@ -26,16 +28,19 @@ const FOOTBALL_CRESTS = {
   "liverpool-crest": new URL("./liverpool-crest.svg", import.meta.url).href,
   "barcelona-crest": new URL("./barcelona-crest.svg", import.meta.url).href,
   "bayern-crest": new URL("./bayern-crest.webp", import.meta.url).href,
+  "roma-crest": new URL("./roma-crest.svg", import.meta.url).href,
 };
 const FOOTBALL_CAREERS = {
   liverpool: { read: footballCareer, date: FOOTBALL_CAREER_DATE },
   barcelona: { read: barcelonaCareer, date: BARCELONA_CAREER_DATE },
   bayern: { read: bayernCareer, date: BAYERN_CAREER_DATE },
+  roma: { read: romaCareer, date: ROMA_CAREER_DATE },
 };
 const FOOTBALL_HIGHLIGHTS = {
   liverpool: FOOTBALL_FOIL_HIGHLIGHTS,
   barcelona: BARCELONA_FOIL_HIGHLIGHTS,
   bayern: BAYERN_FOIL_HIGHLIGHTS,
+  roma: ROMA_FOIL_HIGHLIGHTS,
 };
 const NHL_STATS_DATE_LABEL = new Intl.DateTimeFormat("en-CA", {
   dateStyle: "medium", timeZone: "UTC",
@@ -372,7 +377,7 @@ export function initializeHockeyCards(chapter, audio) {
   } catch {
     // A blocked or unreadable save leaves the collection playable for this visit.
   }
-  const sets = [...HOCKEY_CARD_SETS, LIVERPOOL_CARD_SET, BARCELONA_CARD_SET, BAYERN_CARD_SET];
+  const sets = [...HOCKEY_CARD_SETS, LIVERPOOL_CARD_SET, BARCELONA_CARD_SET, BAYERN_CARD_SET, ROMA_CARD_SET];
   const collection = createCardCollection(sets, saved);
   const { state } = collection;
   const lastTeamBySport = new Map([[collection.activeSet().sport, state.selected]]);

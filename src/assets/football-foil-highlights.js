@@ -209,3 +209,60 @@ export const BAYERN_FOIL_HIGHLIGHTS = {
     "https://fcbayern.com/en/news/matchreports/2022/05/match-report-bundesliga-md34-vfl-wolfsburg-v-fc-bayern-140522",
   ),
 };
+
+export const ROMA_FOIL_HIGHLIGHTS = {
+  "donyell-malen": footballHighlight(
+    "A hat-trick against Pisa",
+    "Malen scored all three goals as Roma beat Pisa 3–0 at the Olimpico in April 2026.",
+    "MupJ51zyJJs",
+    "https://en.legaseriea.it/videos/highlights/serie-a-2025-2026-roma-pisa",
+  ),
+  "paulo-dybala": footballHighlight(
+    "A free kick into the top corner at Monza",
+    "Dybala curled in Roma’s third goal from a free kick in a 4–1 away win over Monza.",
+    "y-0JjEQ4DVA",
+    "https://www.asroma.com/it/notizie/69163/tutti-i-video-del-gol-su-punizione-di-dybala",
+  ),
+  "lorenzo-pellegrini": footballHighlight(
+    "A derby free kick against Lazio",
+    "Pellegrini sealed a 3–0 Derby della Capitale win with a free kick that Roma fans voted their goal of the month.",
+    "qjexGcYTMAw",
+    "https://www.asroma.com/it/notizie/63833/la-punizione-di-pellegrini-e-il-goal-of-the-month-per-marzo-2022",
+  ),
+  "niccolo-pisilli": footballHighlight(
+    "First Serie A goal wins it against Venezia",
+    "Pisilli headed in from a late corner to complete Roma’s 2–1 comeback at the Olimpico.",
+    "JQfhMQ0j9pw",
+    "https://www.asroma.com/en/news/72012/pisillis-post-match-thoughts-after-scoring-first-serie-a-goal",
+  ),
+  "rodrigo-mora": footballHighlight(
+    "First Roma goal away to Lecce",
+    "Mora came off the bench and beat Wladimiro Falcone from close range in Roma’s 4–0 win.",
+    "u7dUrTt4_FM",
+    "https://www.legaseriea.it/serie-a/news/lecce-roma-2026-2027-0-4-cronaca-risultato-gol",
+  ),
+  wesley: footballHighlight(
+    "A debut winner against Bologna",
+    "Wesley marked his first competitive Roma appearance with the only goal in a 1–0 win on opening day.",
+    "FqHGauGkacs",
+    "https://www.asroma.com/en/news/73734/roma-1-0-bologna",
+  ),
+  "bryan-cristante": footballHighlight(
+    "Stoppage-time winner against Udinese",
+    "Cristante headed in a corner in stoppage time to seal a 2–1 away win. The match had been suspended and resumed eleven days later.",
+    "UmQoY3T0TUk",
+    "https://www.asroma.com/it/notizie/71047/cristante-di-testa-roma-da-tre-punti-la-gallery-di-udinese-roma-1-2",
+  ),
+  "matias-soule": footballHighlight(
+    "A free kick to settle the Parma match",
+    "Soulé curled his free kick in from outside the box for the only goal in a 1–0 win at Parma.",
+    "LMLT1ki29Ow",
+    "https://football-italia.net/serie-a-parma-0-1-roma-sensational-soule/",
+  ),
+  "mile-svilar": footballHighlight(
+    "Saves from his award-winning Serie A season",
+    "Serie A’s highlights show the saves behind Svilar’s Best Goalkeeper award for the 2024–25 season.",
+    "5v63i5_ddkw",
+    "https://www.legaseriea.it/serie-a/news/gli-mvp-della-serie-a-enilive-20242025",
+  ),
+};
