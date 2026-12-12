@@ -351,13 +351,13 @@
               <button class="cards-entry" type="button" data-cards-enter aria-haspopup="dialog" hidden>
                 <span class="cards-entry-scene" aria-hidden="true">
                   <span class="cards-entry-album"><span></span><span></span><span></span></span>
-                  <span class="cards-wrapper"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></span>
+                  <span class="cards-wrapper"><small>Hockey · Football</small><strong>Card album</strong></span>
                 </span>
                 <span class="game-invitation">Open the collection</span>
               </button>
               <dl class="interest-list">
                 <div><dt>Motorsport</dt><dd>Formula 1, Formula E, and WEC</dd></div>
-                <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting hockey cards</dd></div>
+                <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting cards</dd></div>
                 <div><dt>Reading</dt><dd>Mystery, classics, romance, fantasy, and horror</dd></div>
               </dl>
             </section>
@@ -532,18 +532,24 @@
       </header>
       <div class="cards-desk">
         <div class="cards-set-bar">
+          <div class="cards-sport-picker" role="group" aria-label="Choose a sport">
+            <button type="button" data-cards-sport="hockey" aria-pressed="true">Hockey</button>
+            <button type="button" data-cards-sport="football" aria-pressed="false">European football</button>
+          </div>
           <div class="cards-set-picker" role="group" aria-label="Choose a team pack and binder">
-            <button type="button" data-cards-set="canadiens" aria-pressed="true">Montréal Canadiens</button>
-            <button type="button" data-cards-set="sharks" aria-pressed="false">San Jose Sharks</button>
+            <button type="button" data-cards-set="canadiens" data-team-sport="hockey" aria-pressed="true">Montréal Canadiens</button>
+            <button type="button" data-cards-set="sharks" data-team-sport="hockey" aria-pressed="false">San Jose Sharks</button>
+            <button type="button" data-cards-set="liverpool" data-team-sport="football" aria-pressed="false" hidden>Liverpool FC</button>
           </div>
           <details class="cards-odds">
             <summary>Pack odds</summary>
             <p data-cards-odds></p>
-            <p>Young Guns are 23 and under in this edition. Illustration Foils use photo-referenced artwork.</p>
+            <p data-cards-series-note></p>
           </details>
           <details class="cards-photo-credits">
             <summary>Photo credits</summary>
-            <p>Player photos supplied by Briana and cropped for the cards.</p>
+            <p data-cards-hockey-credits>Player photos supplied by Briana and cropped for the cards.</p>
+            <p data-cards-football-credits hidden>Player portraits and the Liver Bird emblem are from <a href="https://www.liverpoolfc.com/teams/mens-team" target="_blank" rel="noopener">Liverpool FC</a>.</p>
           </details>
         </div>
         <section class="cards-tray" aria-labelledby="cards-pack-title">
@@ -557,7 +563,7 @@
                 <div class="cards-wrapper" aria-hidden="true">
                   <small data-cards-wrapper-city>Montréal</small>
                   <strong data-cards-wrapper-team>Canadiens</strong>
-                  <span>Hockey cards</span>
+                  <span data-cards-wrapper-label>Hockey cards</span>
                 </div>
                 <button class="cards-seal" type="button" data-cards-open aria-label="Tear open pack" aria-describedby="cards-pack-instructions">
                   <span class="cards-seal-edge" aria-hidden="true"></span>

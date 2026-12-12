@@ -1,4 +1,5 @@
-import { createHockeyCardCollection, HOCKEY_CARD_SERIES } from "./hockey-card-sets.js";
+import { createCardCollection, HOCKEY_CARD_SETS } from "./hockey-card-sets.js";
+import { LIVERPOOL_CARD_SET } from "./football-card-set.js";
 import { HOCKEY_CARD_PHOTOS } from "./hockey-card-photos.js";
 import { HOCKEY_FOIL_HIGHLIGHTS } from "./hockey-foil-highlights.js";
 import { HOCKEY_PLAYER_STATS, HOCKEY_STATS_DATE } from "./hockey-player-stats.js";
@@ -19,7 +20,7 @@ const NHL_STATS_DATE_LABEL = new Intl.DateTimeFormat("en-CA", {
   dateStyle: "medium", timeZone: "UTC",
 }).format(new Date(HOCKEY_STATS_DATE + "T00:00:00Z"));
 
-function hockeyCardLink(url, label) {
+function cardLink(url, label) {
   const link = document.createElement("a");
   link.href = url;
   link.textContent = label;
@@ -30,40 +31,56 @@ function hockeyCardLink(url, label) {
 }
 
 function hockeyProfileLink(stats, label) {
-  return hockeyCardLink("https://www.nhl.com/player/" + stats.profile, label);
+  return cardLink("https://www.nhl.com/player/" + stats.profile, label);
 }
 
-function createHockeyCardFace(card, set, thumbnail = false) {
+function cardEdition(card, set) {
+  return card.edition ?? set.seriesInfo[card.series].name;
+}
+
+function footballCardPhoto(card) {
+  if (card.player === "liverpool-crest") return { url: new URL("./liverpool-crest.svg", import.meta.url).href };
+  if (card.series === "illustrated" || card.series === "special") {
+    return { url: new URL("./football-foils/" + card.player + ".webp", import.meta.url).href };
+  }
+  return { url: new URL("./football-photos/" + card.player + ".webp", import.meta.url).href };
+}
+
+function createCardFace(card, set, thumbnail = false) {
   const face = document.createElement("div");
-  face.className = "cards-face cards-face-" + card.series;
+  const isFootball = set.sport === "football";
+  const isCrest = card.player === "liverpool-crest";
+  const isFoil = card.series === "illustrated" || (card.series === "special" && !isCrest);
+  face.className = "cards-face cards-face-" + (isFoil ? "illustrated" : card.series);
   face.dataset.cardId = card.id;
   face.dataset.cardSeries = card.series;
+  if (isCrest) face.classList.add("cards-face-crest");
   if (thumbnail) face.setAttribute("aria-hidden", "true");
 
   const edition = document.createElement("div");
   edition.className = "cards-edition";
   const kind = document.createElement("span");
-  kind.textContent = HOCKEY_CARD_SERIES[card.series].name;
+  kind.textContent = cardEdition(card, set);
   const number = document.createElement("small");
   number.textContent = card.number;
   edition.append(kind, number);
 
   const art = document.createElement("div");
   art.className = "cards-card-art";
-  const illustrated = card.series === "illustrated";
-  const foilPortrait = illustrated && FOIL_PORTRAITS[card.player];
-  const photo = HOCKEY_CARD_PHOTOS[card.player];
-  if (illustrated || photo) {
+  const hockeyFoil = !isFootball && isFoil;
+  const foilPortrait = hockeyFoil && FOIL_PORTRAITS[card.player];
+  const photo = isFootball ? footballCardPhoto(card) : HOCKEY_CARD_PHOTOS[card.player];
+  if (hockeyFoil || photo) {
     art.setAttribute("aria-hidden", "true");
     const portrait = document.createElement("img");
-    portrait.src = illustrated ? foilPortrait || FOIL_ARTWORK[set.id] : photo.url;
-    if (!illustrated && photo.position) portrait.style.objectPosition = photo.position;
+    portrait.src = hockeyFoil ? foilPortrait || FOIL_ARTWORK[set.id] : photo.url;
+    if (!isFoil && photo.position) portrait.style.objectPosition = photo.position;
     portrait.alt = "";
     portrait.draggable = false;
-    if (illustrated) {
+    if (isFoil) {
       const tile = document.createElement("div");
       tile.className = "cards-art-tile";
-      if (!foilPortrait) {
+      if (hockeyFoil && !foilPortrait) {
         art.classList.add("cards-art-atlas");
         tile.style.setProperty("--art-column", card.index % 3);
         tile.style.setProperty("--art-row", Math.floor(card.index / 3));
@@ -103,9 +120,37 @@ const GOALIE_CARD_COLUMNS = [
   ["GP", "Games played"], ["W", "Wins"], ["SV%", "Save percentage"], ["GAA", "Goals-against average"], ["SO", "Shutouts"],
 ];
 
-function createHockeyCardReverse(card, set) {
-  const stats = HOCKEY_PLAYER_STATS[card.player];
-  const highlight = card.series === "illustrated" && HOCKEY_FOIL_HIGHLIGHTS[card.player];
+function appendFootballCardDetails(reverse, card) {
+  if (card.note) {
+    const feature = document.createElement("div");
+    feature.className = "cards-career-highlight";
+    const note = document.createElement("p");
+    note.textContent = card.note;
+    feature.append(note);
+    reverse.append(feature);
+  } else {
+    const details = document.createElement("dl");
+    details.className = "cards-football-details";
+    for (const [label, value] of [["Country", card.country], ["Edition", "2026–27"]]) {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      details.append(term, description);
+    }
+    reverse.append(details);
+  }
+  const source = document.createElement("p");
+  source.className = "cards-reverse-source";
+  const profile = "https://www.liverpoolfc.com/teams/mens-team/" + card.player;
+  source.append(cardLink(card.url ?? profile, card.sourceLabel ?? "Liverpool FC profile"));
+  reverse.append(source);
+}
+
+function createCardReverse(card, set) {
+  const isFootball = set.sport === "football";
+  const stats = isFootball ? undefined : HOCKEY_PLAYER_STATS[card.player];
+  const highlight = !isFootball && card.series === "illustrated" && HOCKEY_FOIL_HIGHLIGHTS[card.player];
   const reverse = document.createElement("div");
   reverse.className = "cards-card-reverse";
 
@@ -122,8 +167,14 @@ function createHockeyCardReverse(card, set) {
   name.textContent = card.name;
   const position = document.createElement("p");
   position.className = "cards-reverse-position";
-  position.textContent = card.position + (stats?.number ? " · #" + stats.number : "");
+  const shirt = card.shirt ?? stats?.number;
+  position.textContent = card.position + (shirt ? " · #" + shirt : "");
   reverse.append(edition, name, position);
+
+  if (isFootball) {
+    appendFootballCardDetails(reverse, card);
+    return reverse;
+  }
 
   if (!stats) {
     const notice = document.createElement("p");
@@ -182,7 +233,7 @@ function createHockeyCardReverse(card, set) {
       watch.setAttribute("aria-haspopup", "dialog");
       actions.append(watch);
     }
-    if (!highlight.video || highlight.clipUrl) actions.append(hockeyCardLink(highlight.url, "Read more ↗"));
+    if (!highlight.video || highlight.clipUrl) actions.append(cardLink(highlight.url, "Read more ↗"));
     section.append(heading, text, actions);
     reverse.append(section);
   }
@@ -216,8 +267,13 @@ export function initializeHockeyCards(chapter, audio) {
   const seriesSelect = get("series");
   const wrapperCity = get("wrapper-city");
   const wrapperTeam = get("wrapper-team");
+  const wrapperLabel = get("wrapper-label");
+  const sportButtons = [...dialog.querySelectorAll("[data-cards-sport]")];
   const teamButtons = [...dialog.querySelectorAll("[data-cards-set]")];
   const odds = get("odds");
+  const seriesNote = get("series-note");
+  const hockeyCredits = get("hockey-credits");
+  const footballCredits = get("football-credits");
   const inspector = get("inspector");
   const inspectorTitle = get("inspector-title");
   const inspectedCard = get("inspector-card");
@@ -237,8 +293,10 @@ export function initializeHockeyCards(chapter, audio) {
   } catch {
     // A blocked or unreadable save leaves the collection playable for this visit.
   }
-  const collection = createHockeyCardCollection(saved);
+  const sets = [...HOCKEY_CARD_SETS, LIVERPOOL_CARD_SET];
+  const collection = createCardCollection(sets, saved);
   const { state } = collection;
+  const lastTeamBySport = new Map([[collection.activeSet().sport, state.selected]]);
   const binderViews = new Map();
   function currentView() {
     if (!binderViews.has(state.selected)) binderViews.set(state.selected, { series: "base", page: 0 });
@@ -257,10 +315,6 @@ export function initializeHockeyCards(chapter, audio) {
       // The in-memory collection is still available until the page is closed.
     }
   }
-
-  for (const [series, { name }] of Object.entries(HOCKEY_CARD_SERIES)) seriesSelect.add(new Option(name, series));
-  odds.textContent = "Two base cards, plus one card from these odds. " +
-    Object.values(HOCKEY_CARD_SERIES).map(({ name, odds }) => name + " " + odds + "%").join(" · ");
 
   function showSleeve(card) {
     const view = currentView();
@@ -292,9 +346,9 @@ export function initializeHockeyCards(chapter, audio) {
         inspect.type = "button";
         inspect.className = "cards-inspect";
         inspect.dataset.inspectCard = card.id;
-        inspect.setAttribute("aria-label", "Inspect " + card.name + ", " + HOCKEY_CARD_SERIES[card.series].name);
+        inspect.setAttribute("aria-label", "Inspect " + card.name + ", " + cardEdition(card, set));
         inspect.setAttribute("aria-haspopup", "dialog");
-        sleeve.append(createHockeyCardFace(card, set, true), inspect);
+        sleeve.append(createCardFace(card, set, true), inspect);
         if (copies > 1) {
           const quantity = document.createElement("span");
           quantity.className = "cards-quantity";
@@ -355,11 +409,16 @@ export function initializeHockeyCards(chapter, audio) {
         turn.className = "cards-back";
         turn.dataset.reveal = index;
         turn.setAttribute("aria-label", "Reveal card " + (index + 1));
-        turn.innerHTML = '<span aria-hidden="true">Rinkside</span><small>Reveal</small>';
+        const mark = document.createElement("span");
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = set.sport === "football" ? "Liverpool" : "Rinkside";
+        const label = document.createElement("small");
+        label.textContent = "Reveal";
+        turn.append(mark, label);
         item.append(turn);
         return item;
       }
-      const face = createHockeyCardFace(card, set);
+      const face = createCardFace(card, set);
       face.classList.toggle("is-fresh", animateIndex === index);
       if (!filed) {
         face.draggable = true;
@@ -382,10 +441,24 @@ export function initializeHockeyCards(chapter, audio) {
 
   function updateSet() {
     const set = collection.activeSet();
+    const isFootball = set.sport === "football";
     dialog.dataset.cardSet = set.id;
     wrapperCity.textContent = set.city;
     wrapperTeam.textContent = set.team;
-    for (const button of teamButtons) button.setAttribute("aria-pressed", String(button.dataset.cardsSet === set.id));
+    wrapperLabel.textContent = isFootball ? "Football cards" : "Hockey cards";
+    for (const button of sportButtons) button.setAttribute("aria-pressed", String(button.dataset.cardsSport === set.sport));
+    for (const button of teamButtons) {
+      button.hidden = button.dataset.teamSport !== set.sport;
+      button.setAttribute("aria-pressed", String(button.dataset.cardsSet === set.id));
+    }
+    seriesSelect.replaceChildren(...Object.entries(set.seriesInfo).map(([series, { name }]) => new Option(name, series)));
+    odds.textContent = "Two base cards, plus one card from these odds. " +
+      Object.values(set.seriesInfo).map(({ name, odds }) => name + " " + odds + "%").join(" · ");
+    seriesNote.textContent = isFootball
+      ? "Young Guns are 23 and under in this edition. Club Specials are the Diogo Jota tribute and Liverpool crest."
+      : "Young Guns are generally 23 and under in this edition. Illustration Foils use photo-referenced artwork.";
+    footballCredits.hidden = !isFootball;
+    hockeyCredits.hidden = isFootball;
     updatePack();
     updateBinder();
   }
@@ -414,7 +487,7 @@ export function initializeHockeyCards(chapter, audio) {
     const card = set.byId.get(button.dataset.inspectCard);
     inspectedSleeve = button;
     inspectorTitle.textContent = card.name;
-    inspectedCard.replaceChildren(createHockeyCardFace(card, set), createHockeyCardReverse(card, set));
+    inspectedCard.replaceChildren(createCardFace(card, set), createCardReverse(card, set));
     showInspectedSide(false);
     inspector.showModal();
   });
@@ -538,9 +611,10 @@ export function initializeHockeyCards(chapter, audio) {
 
   function fileCard(index, id, keepFocus) {
     if (!collection.file(index, id)) return;
-    const card = collection.activeSet().byId.get(id);
+    const set = collection.activeSet();
+    const card = set.byId.get(id);
     const copies = collection.current().binder[id];
-    const message = card.name + ", " + HOCKEY_CARD_SERIES[card.series].name + " added to the binder." +
+    const message = card.name + ", " + cardEdition(card, set) + " added to the binder." +
       (copies > 1 ? " " + copies + " copies." : "");
     finishFiling(card, message, keepFocus);
   }
@@ -571,16 +645,24 @@ export function initializeHockeyCards(chapter, audio) {
     if (active) entry.focus({ preventScroll: true });
   });
 
-  for (const button of teamButtons) {
+  function selectSet(id) {
+    if (!collection.select(id)) return;
+    const set = collection.activeSet();
+    lastTeamBySport.set(set.sport, id);
+    dragged = undefined;
+    cardTap = undefined;
+    cancelOpening();
+    audio?.pauseCards();
+    save();
+    updateSet();
+    status.textContent = set.label + " pack and binder selected.";
+  }
+
+  for (const button of teamButtons) button.addEventListener("click", () => selectSet(button.dataset.cardsSet));
+  for (const button of sportButtons) {
     button.addEventListener("click", () => {
-      if (!collection.select(button.dataset.cardsSet)) return;
-      dragged = undefined;
-      cardTap = undefined;
-      cancelOpening();
-      audio?.pauseCards();
-      save();
-      updateSet();
-      status.textContent = collection.activeSet().label + " pack and binder selected.";
+      const sport = button.dataset.cardsSport;
+      selectSet(lastTeamBySport.get(sport) ?? sets.find(set => set.sport === sport).id);
     });
   }
 
@@ -636,12 +718,13 @@ export function initializeHockeyCards(chapter, audio) {
     audio?.flipCard();
     save();
     const { id } = collection.current().pack[index];
-    const card = collection.activeSet().byId.get(id);
+    const set = collection.activeSet();
+    const card = set.byId.get(id);
     showSleeve(card);
     updateBinder();
     updatePack(index);
     pulls.querySelector('[data-file="' + index + '"]').focus({ preventScroll: true });
-    status.textContent = "Revealed " + card.name + ", " + HOCKEY_CARD_SERIES[card.series].name + ".";
+    status.textContent = "Revealed " + card.name + ", " + cardEdition(card, set) + ".";
   }
 
   pulls.addEventListener("click", event => {

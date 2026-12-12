@@ -106,7 +106,10 @@ export const HOCKEY_CARD_SETS = HOCKEY_CARD_ROSTERS.map(({ id, city, team, code,
     index,
   }))]));
   const cards = Object.values(series).flat();
-  return { id, city, team, code, label: city + " " + team, series, cards, byId: new Map(cards.map(card => [card.id, card])) };
+  return {
+    id, city, team, code, label: city + " " + team, sport: "hockey",
+    seriesInfo: HOCKEY_CARD_SERIES, series, cards, byId: new Map(cards.map(card => [card.id, card])),
+  };
 });
 
 function restoreTeamCollection(set, saved) {
@@ -134,10 +137,14 @@ function filePull(team, card) {
 }
 
 export function createHockeyCardCollection(saved, random = Math.random) {
-  const sets = new Map(HOCKEY_CARD_SETS.map(set => [set.id, set]));
+  return createCardCollection(HOCKEY_CARD_SETS, saved, random);
+}
+
+export function createCardCollection(cardSets, saved, random = Math.random) {
+  const sets = new Map(cardSets.map(set => [set.id, set]));
   const state = {
-    selected: sets.has(saved?.selected) ? saved.selected : HOCKEY_CARD_SETS[0].id,
-    sets: Object.fromEntries(HOCKEY_CARD_SETS.map(set => [set.id, restoreTeamCollection(set, saved?.sets?.[set.id])])),
+    selected: sets.has(saved?.selected) ? saved.selected : cardSets[0].id,
+    sets: Object.fromEntries(cardSets.map(set => [set.id, restoreTeamCollection(set, saved?.sets?.[set.id])])),
   };
   const current = () => state.sets[state.selected];
 
@@ -158,7 +165,7 @@ export function createHockeyCardCollection(saved, random = Math.random) {
       const take = pool => pool.splice(Math.floor(random() * pool.length), 1)[0];
       const cards = [take(base), take(base)];
       let roll = random() * 100;
-      const insert = SERIES_KEYS.find(key => (roll -= HOCKEY_CARD_SERIES[key].odds) < 0) ?? "base";
+      const insert = Object.keys(set.seriesInfo).find(key => (roll -= set.seriesInfo[key].odds) < 0) ?? "base";
       cards.push(take(insert === "base" ? base : [...set.series[insert]]));
       team.pack = cards.map(({ id }) => ({ id, revealed: false, filed: false }));
       return true;

@@ -2022,6 +2022,12 @@ button.chapter-location {
   --club-light: #d6efdf;
   --club-metal: #70a7a0;
 }
+.cards-dialog[data-card-set="liverpool"] {
+  --club-accent: #a72737;
+  --club-dark: #4b151e;
+  --club-light: #fae1d2;
+  --club-metal: #b85b52;
+}
 .cards-dialog::backdrop { background: #120e0bd4; }
 .cards-desk-header, .cards-panel-header, .cards-pagination {
   display: flex;
@@ -2061,10 +2067,17 @@ button.chapter-location {
   padding-bottom: .65rem;
   border-bottom: 1px solid #b7a17b50;
 }
-.cards-set-picker { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cards-sport-picker, .cards-set-picker { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cards-sport-picker {
+  flex-basis: 100%;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid #b7a17b50;
+}
 .cards-set-picker button[data-cards-set="canadiens"][aria-pressed="true"] { background: #76302b; }
 .cards-set-picker button[data-cards-set="sharks"][aria-pressed="true"] { background: #23665c; }
-.cards-set-picker button[aria-pressed="true"] {
+.cards-set-picker button[data-cards-set="liverpool"][aria-pressed="true"],
+.cards-sport-picker button[data-cards-sport="football"][aria-pressed="true"] { background: #892536; }
+:is(.cards-sport-picker, .cards-set-picker) button[aria-pressed="true"] {
   border-color: #e7ce9e;
   box-shadow: inset 0 -2px #e7ce9e;
 }
@@ -2072,6 +2085,7 @@ button.chapter-location {
 :is(.cards-odds, .cards-photo-credits) summary { cursor: pointer; }
 :is(.cards-odds, .cards-photo-credits) p { margin: .32rem 0 0; max-width: 42ch; }
 .cards-photo-credits[open] { flex-basis: 100%; }
+.cards-photo-credits a { text-underline-offset: .18em; }
 .cards-panel-header {
   flex-wrap: wrap;
   margin-bottom: .7rem;
@@ -2331,6 +2345,30 @@ button.chapter-location {
 .cards-face-illustrated:hover::after {
   background: linear-gradient(120deg, transparent 46%, #ffdd8b58 53%, #fdf2f570 57%, #a2d7cd3b 65%, transparent 77%);
 }
+.cards-face-illustrated[data-card-series="special"] {
+  color: #471a21;
+  border-color: #d7a964;
+  background: linear-gradient(135deg, #c79149, #fff1d5 27% 72%, #d2a158 96%);
+}
+.cards-face-crest {
+  color: #fff1d9;
+  border-color: #d7a964;
+  background: linear-gradient(145deg, #852d3a, #541720 54% 79%, #80303a);
+}
+.cards-face-crest .cards-edition { color: #fff0ce; }
+.cards-face-crest .cards-card-art {
+  width: 100%;
+  border: 1px solid #d7a964;
+  background: radial-gradient(ellipse at 48% 35%, #802736, #3d141b 80%);
+}
+.cards-face-crest .cards-card-art img {
+  position: absolute;
+  inset: 0;
+  width: 65%;
+  height: 76%;
+  margin: auto;
+  object-fit: contain;
+}
 .cards-face.is-fresh { animation: cards-flip 320ms ease-out both; }
 @keyframes cards-flip {
   from { transform: perspective(22rem) rotateY(-85deg); filter: brightness(.7); }
@@ -2524,6 +2562,17 @@ button.chapter-location {
 }
 .cards-reverse-position, .cards-reverse-source { font: 600 clamp(.57rem, 5cqw, .8rem)/1.25 var(--sans); }
 .cards-reverse-position { margin: .35em 0 .65em; }
+.cards-football-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .5em .9em;
+  margin: .65em 0 0;
+  padding-top: .65em;
+  border-top: 1px solid #b8a282;
+  font: clamp(.65rem, 5.4cqw, .9rem)/1.3 var(--sans);
+}
+.cards-football-details dt { font-weight: 700; color: var(--club-dark); }
+.cards-football-details dd { margin: 0; }
 .cards-stat-table {
   width: 100%;
   border-collapse: collapse;
