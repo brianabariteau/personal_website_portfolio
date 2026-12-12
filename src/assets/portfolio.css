@@ -2093,6 +2093,7 @@ button.chapter-location {
 }
 .cards-pulls li { display: grid; align-items: start; gap: .38rem; min-width: 0; text-align: center; }
 .cards-pulls button:not(.cards-back) { width: 100%; padding-inline: .25rem; }
+.cards-file-pack { margin-top: .7rem; }
 .cards-dialog button {
   min-height: 2.3rem;
   padding: .32rem .65rem;
@@ -2465,6 +2466,7 @@ button.chapter-location {
 }
 .cards-career-highlight strong { color: var(--club-dark); }
 .cards-career-highlight p { margin: .23em 0; }
+.cards-highlight-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .7em; }
 .cards-career-highlight a { display: inline-block; font-weight: 600; }
 .cards-career-highlight button {
   min-height: 24px;

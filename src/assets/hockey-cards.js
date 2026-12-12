@@ -165,17 +165,18 @@ function createHockeyCardReverse(card, set) {
     heading.textContent = "Career highlight";
     const text = document.createElement("p");
     text.textContent = highlight.text;
-    section.append(heading, text);
+    const actions = document.createElement("div");
+    actions.className = "cards-highlight-actions";
     if (highlight.video) {
       const watch = document.createElement("button");
       watch.type = "button";
       watch.textContent = "Watch highlight";
       watch.dataset.cardsWatchHighlight = card.player;
       watch.setAttribute("aria-haspopup", "dialog");
-      section.append(watch);
-    } else {
-      section.append(hockeyCardLink(highlight.url, "Read more ↗"));
+      actions.append(watch);
     }
+    if (!highlight.video || highlight.clipUrl) actions.append(hockeyCardLink(highlight.url, "Read more ↗"));
+    section.append(heading, text, actions);
     reverse.append(section);
   }
   const source = document.createElement("p");
@@ -193,6 +194,7 @@ export function initializeHockeyCards(chapter, audio) {
   const get = name => dialog.querySelector("[data-cards-" + name + "]");
   const close = get("close");
   const pulls = get("pulls");
+  const fileAll = get("file-all");
   const sleeves = get("sleeves");
   const unopened = get("unopened");
   const packet = get("packet");
@@ -317,6 +319,7 @@ export function initializeHockeyCards(chapter, audio) {
     const inProgress = pack.some(card => !card.filed);
     pulls.hidden = !inProgress;
     pulls.inert = opening;
+    fileAll.hidden = !inProgress || opening;
     unopened.hidden = inProgress && !opening;
     unopened.inert = opening;
     unopened.classList.toggle("is-opening", opening);
@@ -327,8 +330,8 @@ export function initializeHockeyCards(chapter, audio) {
       instructions.textContent = pack.length ? "Pack filed. Tear across the top to open another." :
         "Drag across the top to tear open the pack.";
     } else {
-      instructions.textContent = anyRevealed ? "File a card with its button or drag it into its sleeve." :
-        "Flip the cards over one at a time.";
+      instructions.textContent = anyRevealed ? "File or drag individual cards, or file the whole pack." :
+        "Reveal cards one at a time, or file the whole pack.";
     }
 
     if (!inProgress) {
@@ -415,8 +418,8 @@ export function initializeHockeyCards(chapter, audio) {
       if (highlightDialog.open) return;
       const highlight = HOCKEY_FOIL_HIGHLIGHTS[watch.dataset.cardsWatchHighlight];
       highlightedFrom = watch;
-      highlightTitle.textContent = inspectorTitle.textContent + " · Game highlight";
-      highlightSource.href = highlight.url;
+      highlightTitle.textContent = inspectorTitle.textContent + " · " + (highlight.clipTitle || "Game highlight");
+      highlightSource.href = highlight.clipUrl || highlight.url;
       const player = document.createElement("iframe");
       player.title = highlightTitle.textContent;
       player.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
@@ -516,19 +519,32 @@ export function initializeHockeyCards(chapter, audio) {
     });
   }
 
-  function fileCard(index, id, keepFocus) {
-    if (!collection.file(index, id)) return;
-    const card = collection.activeSet().byId.get(id);
-    const copies = collection.current().binder[id];
+  function finishFiling(card, message, keepFocus) {
     audio?.sleeveCard();
     save();
     showSleeve(card);
     updateBinder();
     updatePack();
-    status.textContent = card.name + ", " + HOCKEY_CARD_SERIES[card.series].name + " added to the binder." +
-      (copies > 1 ? " " + copies + " copies." : "");
+    status.textContent = message;
     if (keepFocus) focusNextCard();
   }
+
+  function fileCard(index, id, keepFocus) {
+    if (!collection.file(index, id)) return;
+    const card = collection.activeSet().byId.get(id);
+    const copies = collection.current().binder[id];
+    const message = card.name + ", " + HOCKEY_CARD_SERIES[card.series].name + " added to the binder." +
+      (copies > 1 ? " " + copies + " copies." : "");
+    finishFiling(card, message, keepFocus);
+  }
+
+  fileAll.addEventListener("click", () => {
+    if (fileAll.hidden) return;
+    const filed = collection.filePack();
+    if (!filed.length) return;
+    const last = collection.activeSet().byId.get(filed.at(-1));
+    finishFiling(last, filed.length + (filed.length === 1 ? " card added" : " cards added") + " to the binder.", true);
+  });
 
   entry.hidden = false;
   entry.addEventListener("click", () => {

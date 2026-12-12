@@ -117,6 +117,12 @@ function restoreTeamCollection(set, saved) {
   return { binder, pack };
 }
 
+function filePull(team, card) {
+  team.binder[card.id] += 1;
+  card.revealed = true;
+  card.filed = true;
+}
+
 export function createHockeyCardCollection(saved, random = Math.random) {
   const sets = new Map(HOCKEY_CARD_SETS.map(set => [set.id, set]));
   const state = {
@@ -157,9 +163,18 @@ export function createHockeyCardCollection(saved, random = Math.random) {
       const team = current();
       const card = team.pack[index];
       if (!card?.revealed || card.filed || card.id !== sleeve) return false;
-      team.binder[card.id] += 1;
-      card.filed = true;
+      filePull(team, card);
       return true;
+    },
+    filePack() {
+      const team = current();
+      const filed = [];
+      for (const card of team.pack) {
+        if (card.filed) continue;
+        filePull(team, card);
+        filed.push(card.id);
+      }
+      return filed;
     },
   };
 }

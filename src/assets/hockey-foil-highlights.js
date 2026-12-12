@@ -6,6 +6,11 @@ function youtubeHighlightVideo(id) {
   return "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1";
 }
 
+function nhlGameClip(clipTitle, clipUrl) {
+  const id = clipUrl.slice(clipUrl.lastIndexOf("-") + 1);
+  return { clipTitle, clipUrl, video: nhlHighlightVideo(id) };
+}
+
 export const HOCKEY_FOIL_HIGHLIGHTS = {
   "cole-caufield": {
     text: "His first NHL goal was the overtime winner in a 3–2 victory over Ottawa on May 1, 2021.",
@@ -20,10 +25,12 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "juraj-slafkovsky": {
     text: "At 17, he scored seven goals to help Slovakia win bronze and was named MVP of the 2022 Olympic tournament.",
     url: "https://www.iihf.com/en/events/2022/olympic-w/news/32248/slafkovsky_voted_mvp",
+    ...nhlGameClip("First NHL hat trick", "https://www.nhl.com/video/topic/hockey-fights-cancer/phi-mtl-slafkovsky-scores-goal-against-samuel-ersson-6350593302112"),
   },
   "lane-hutson": {
     text: "He won the 2025 Calder Trophy, becoming the first Montreal rookie to win it since Ken Dryden in 1972.",
     url: "https://www.nhl.com/news/topic/nhl-awards/lane-hutson-joins-elite-group-in-montreal-with-2025-rookie-award-win",
+    ...nhlGameClip("First NHL goal against Winnipeg", "https://www.nhl.com/canadiens/video/mtl-wpg-hutson-scores-goal-against-connor-hellebuyck-6366009466112"),
   },
   "ivan-demidov": {
     text: "He collected a goal and an assist in the first period of his NHL debut against Chicago on April 14, 2025.",
@@ -33,6 +40,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "arber-xhekaj": {
     text: "He worked at Costco in Hamilton during the pandemic before signing with Montreal as an undrafted free agent.",
     url: "https://media.nhl.com/site/vasset/public/attachments/2022/10/16385/MorningSkate101222.pdf#page=6",
+    ...nhlGameClip("First playoff goal against Buffalo", "https://www.nhl.com/video/topic/playoffs/2026/series-i-video/buf-mtl-xhekaj-scores-goal-against-alex-lyon-6395833090112"),
   },
   "jakub-dobes": {
     text: "In his NHL debut, he stopped all 34 Florida shots to become the fifth Canadiens goalie with a debut shutout.",
@@ -52,6 +60,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "macklin-celebrini": {
     text: "At 17, he became the youngest Hobey Baker Award winner while playing for Boston University in 2024.",
     url: "https://hobeybaker.com/2025/04/04/frozen-four-st-paul-2024/",
+    ...nhlGameClip("First NHL hat trick against Minnesota", "https://www.nhl.com/sharks/video/topic/game-highlights/sjs-min-celebrini-has-a-hat-trick-against-the-wild-6371294425112"),
   },
   "igor-chernyshov": {
     text: "He scored his first NHL goal and added an assist in a 6–3 Sharks win at Vancouver on Dec. 27, 2025.",
@@ -61,6 +70,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "michael-misa": {
     text: "He put up 62 goals and 134 points in 65 games with Saginaw to win the OHL scoring title in 2024–25.",
     url: "https://chl.ca/ohl/article/ohl-announces-2024-25-regular-season-award-winners/",
+    ...nhlGameClip("First NHL goal against Minnesota", "https://www.nhl.com/video/sjs-min-misa-scores-goal-against-jesper-wallstedt-6384107147112"),
   },
   "kiefer-sherwood": {
     text: "His first NHL hat trick accounted for all three Vancouver goals in a 3–1 win over Colorado in December 2024.",
@@ -70,6 +80,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "will-smith": {
     text: "As a Boston College freshman, he scored four goals in the 2024 Hockey East final against Boston University.",
     url: "https://www.nhl.com/sharks/news/will-smith-named-sharks-2023-24-prospect-of-the-year-presented-by-kaiser-permanente",
+    ...nhlGameClip("First NHL goal against Chicago", "https://www.nhl.com/video/chi-sjs-smith-scores-goal-against-petr-mrazek-6364064196112"),
   },
   "ivar-stenberg": {
     text: "He had two assists and sealed Sweden’s 2026 World Juniors gold with an empty-net goal against Czechia.",
@@ -79,10 +90,12 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "luca-cagnoni": {
     text: "He scored 90 points with Portland in 2023–24, the first WHL defenceman to hit that mark in 30 years.",
     url: "https://chl.ca/whl-winterhawks/article/cagnoni-klassen-spunar-and-stefan-named-u-s-division-all-stars/",
+    ...nhlGameClip("First NHL goal and overtime winner", "https://www.nhl.com/video/topic/nhl-overtime/fla-sjs-cagnoni-scores-goal-against-akira-schmid-6406091385112"),
   },
   "sam-dickinson": {
     text: "In 2025, he became the second London Knight to be named CHL Defenceman of the Year, after Danny Syvret.",
     url: "https://chl.ca/ohl-knights/article/dickinson-named-chl-defenceman-of-the-year/",
+    ...nhlGameClip("First NHL goal ties the game", "https://www.nhl.com/sharks/video/det-sjs-dickinson-scores-ppg-against-cam-talbot-6384443009112"),
   },
   "yaroslav-askarov": {
     text: "He dived across the crease to glove away Drake Batherson’s shot in Ottawa on Oct. 22, 2026.",
