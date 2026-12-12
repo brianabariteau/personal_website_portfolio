@@ -50,6 +50,87 @@ function mixSkateRig(from, to, amount) {
   ]));
 }
 
+function backwardGlideRig(stride, lean) {
+  const rig = skateGlideRig(0, lean);
+  const leftPush = Math.max(0, stride);
+  const rightPush = Math.max(0, -stride);
+  rig.hip = [lean, .86, -.09];
+  rig.shoulder = [lean * 1.4, 1.44, .11];
+  rig.head = [lean * 1.5, 1.67, .14];
+  rig.leftKnee = [-.16 - leftPush * .16, .43, .19 + leftPush * .12];
+  rig.rightKnee = [.16 + rightPush * .16, .43, .19 + rightPush * .12];
+  rig.leftFoot = [-.16 - leftPush * .40, .09 + leftPush * .035, -.12 + leftPush * .49];
+  rig.rightFoot = [.16 + rightPush * .40, .09 + rightPush * .035, -.12 + rightPush * .49];
+  rig.leftHand = [-.49, 1.13, .16 + stride * .12];
+  rig.rightHand = [.49, 1.13, .16 - stride * .12];
+  return rig;
+}
+
+// Each row gives the cycle fraction, ankle, and knee. Positive x is toward the circle.
+const forwardCrossSteps = {
+  inside: [
+    [0, [.19, .09, .12], [.19, .39, .32]],
+    [.29, [.19, .09, .035], [.20, .40, .29]],
+    [.48, [.105, .09, -.20], [.14, .41, .06]],
+    [.66, [-.35, .105, -.46], [-.18, .43, -.20]],
+    [.85, [.04, .22, -.09], [.07, .56, .17]],
+    [1, [.19, .09, .12], [.19, .39, .32]],
+  ],
+  outside: [
+    [0, [-.36, .16, -.40], [-.23, .52, -.10]],
+    [.29, [.03, .27, .32], [.025, .57, .42]],
+    [.48, [.27, .09, .31], [.21, .43, .43]],
+    [.66, [.245, .09, .13], [.20, .43, .34]],
+    [.85, [-.13, .09, -.12], [-.10, .42, .11]],
+    [1, [-.36, .16, -.40], [-.23, .52, -.10]],
+  ],
+};
+const backwardCrossSteps = {
+  inside: [
+    [0, [.18, .09, -.10], [.18, .38, .18]],
+    [.29, [.17, .09, -.16], [.18, .38, .17]],
+    [.48, [-.06, .09, -.21], [.035, .38, .10]],
+    [.66, [-.36, .10, -.28], [-.23, .38, .025]],
+    [.85, [.07, .19, -.26], [.12, .50, .07]],
+    [1, [.18, .09, -.10], [.18, .38, .18]],
+  ],
+  outside: [
+    [0, [-.38, .09, .33], [-.27, .39, .40]],
+    [.29, [-.12, .12, .24], [-.13, .43, .36]],
+    [.48, [.24, .09, .25], [.18, .40, .41]],
+    [.66, [.24, .09, .10], [.185, .40, .34]],
+    [.85, [-.135, .09, .18], [-.12, .40, .33]],
+    [1, [-.38, .09, .33], [-.27, .39, .40]],
+  ],
+};
+
+function crossoverRig(stride, backwards, base) {
+  const { side, phase, strength } = stride;
+  const inward = backwards ? -side : side;
+  const steps = backwards ? backwardCrossSteps : forwardCrossSteps;
+  const rig = {
+    ...base, hip: [inward * .075, backwards ? .77 : .81, -.11],
+    shoulder: [inward * .26, backwards ? 1.31 : 1.36, .065],
+    head: [inward * .30, backwards ? 1.54 : 1.59, .11],
+    leftElbow: [-.32 + inward * .10, 1.24, .21], rightElbow: [.32 + inward * .10, 1.24, .21],
+    leftHand: [-.50 + inward * .10, 1.16, .35 * inward], rightHand: [.50 + inward * .10, 1.17, -.35 * inward],
+  };
+  for (const [position, frames] of Object.entries(steps)) {
+    const end = frames.findIndex(frame => frame[0] > phase);
+    const [startTime, startFoot, startKnee] = frames[end - 1];
+    const [endTime, endFoot, endKnee] = frames[end];
+    const amount = easePose((phase - startTime) / (endTime - startTime));
+    const mirror = (start, target) => {
+      const [x, y, z] = start.map((value, axis) => value + (target[axis] - value) * amount);
+      return [x * inward, y, z];
+    };
+    const anatomical = (position === "inside" ? inward : -inward) < 0 ? "left" : "right";
+    rig[anatomical + "Foot"] = mirror(startFoot, endFoot);
+    rig[anatomical + "Knee"] = mirror(startKnee, endKnee);
+  }
+  return mixSkateRig(base, rig, strength);
+}
+
 function jumpEntryRig(move) {
   const side = move.foot === "left" ? -1 : 1;
   const counter = move.technique === "counter";
@@ -118,16 +199,17 @@ const softLanding = {
   leftHand: [-.74, 1.12, .34], rightHand: [.73, 1.12, .22],
 };
 
-function jumpPose(move, trick, base, heading) {
+function jumpPose(move, trick, base, heading, stance) {
   const { stage, fraction } = skateTrickStage(trick);
   const takeoffHeading = move.forward ? 0 : -Math.PI;
   const landingHeading = takeoffHeading - move.turns * skateFullTurn;
+  const shortestTurn = delta => Math.atan2(Math.sin(delta), Math.cos(delta));
   if (stage === "entry") {
     const loaded = jumpEntryRig(move);
     const drive = jumpDriveRig(move);
     const dip = easePose(fraction / .77);
     const push = easePose((fraction - .78) / .22);
-    const rotation = takeoffHeading * easePose(fraction / .52);
+    const rotation = stance + shortestTurn(takeoffHeading - stance) * easePose(fraction / .52);
     const unwind = move.technique === "counter" ? .38 * Math.sin(Math.PI * fraction) : 0;
     const toe = (move.technique === "pick" || move.technique === "counter") && fraction > .62 && fraction < .94;
     return {
@@ -154,7 +236,10 @@ function jumpPose(move, trick, base, heading) {
       heading: heading + landingHeading, lift: 0, sharpness: 0,
     };
   }
-  return { rig: mixSkateRig(skatingLanding, base, easePose(fraction)), heading: heading + landingHeading - Math.PI * easePose(fraction), lift: 0, sharpness: 0 };
+  return {
+    rig: mixSkateRig(skatingLanding, base, easePose(fraction)),
+    heading: heading + landingHeading + shortestTurn(stance - landingHeading) * easePose(fraction), lift: 0, sharpness: 0,
+  };
 }
 
 const spinUpright = {
@@ -231,8 +316,15 @@ function spinPose(trick, base, heading) {
 export function getSkatePose(session, animate = true) {
   const { skater, trick } = session;
   const moving = Math.min(1, Math.hypot(skater.vx, skater.vz) / 4.9);
-  const stride = animate ? Math.sin(skater.stride) * moving : 0;
-  const neutral = skateGlideRig(trick ? 0 : stride, skater.lean * .12);
-  if (!trick) return { rig: neutral, heading: skater.heading, lift: 0, sharpness: 0 };
-  return trick.kind === "jump" ? jumpPose(trick.profile, trick, neutral, skater.heading) : spinPose(trick, neutral, skater.heading);
+  const stride = animate && !trick ? Math.sin(skater.stride) * moving : 0;
+  const lean = skater.lean * (skater.facing > .5 ? -.12 : .12);
+  const backwards = skater.backwardStroke;
+  const neutral = backwards ? backwardGlideRig(stride, lean) : skateGlideRig(stride, lean);
+  const stance = Math.PI * easePose(skater.facing);
+  if (!trick) {
+    const cross = skater.crossover;
+    const rig = cross.strength > .012 ? crossoverRig(cross, cross.backward, neutral) : neutral;
+    return { rig, heading: skater.heading + stance, lift: 0, sharpness: 0 };
+  }
+  return trick.kind === "jump" ? jumpPose(trick.profile, trick, neutral, skater.heading, stance) : spinPose(trick, neutral, skater.heading + stance);
 }

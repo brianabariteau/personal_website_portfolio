@@ -908,6 +908,12 @@ button.chapter-location {
   cursor: pointer;
 }
 .skate-dialog button:hover { background: #3b5961; }
+.skate-dialog [data-skate-backward][aria-pressed="true"] {
+  border-color: #dcb87e;
+  color: #30251d;
+  background: #edd098;
+}
+.skate-dialog button:disabled { opacity: .58; cursor: default; }
 .skate-dialog select { width: clamp(6.2rem, 12vw, 9rem); color-scheme: dark; }
 .skate-dialog :is(button, select, canvas):focus-visible { outline: 2px solid #ffd18a; outline-offset: -2px; }
 .skate-arena { position: relative; min-height: 0; overflow: hidden; }

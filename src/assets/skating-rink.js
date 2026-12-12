@@ -33,14 +33,19 @@ function stayOnIce(skater) {
 }
 
 export function createSkatingSession(onLanding) {
-  const skater = { x: -3, z: -9, heading: .68, vx: 0, vz: 0, lean: 0, stride: 0 };
-  const session = { skater, cameraHeading: skater.heading, time: 0, trick: null, marks: [] };
+  const crossover = { phase: 0, side: 0, strength: 0, backward: false };
+  const skater = { x: -3, z: -9, heading: .68, vx: 0, vz: 0, lean: 0, stride: 0, facing: 0, backwardStroke: false, crossover };
+  const session = { skater, cameraHeading: skater.heading, backward: false, time: 0, trick: null, marks: [] };
   const nearCoach = () => Math.hypot(skater.x - SKATE_COACH.x, skater.z - SKATE_COACH.z) < 4.4;
   let markAt = 0;
 
   return {
     session,
     nearCoach,
+    toggleBackward() {
+      if (session.trick) return;
+      session.backward = !session.backward;
+    },
     startTrick(kind, id = SKATE_TRICKS[kind]?.[0].id) {
       if (session.trick) return false;
       const profile = SKATE_TRICKS[kind]?.find(trick => trick.id === id);
@@ -70,13 +75,33 @@ export function createSkatingSession(onLanding) {
       }
       const stage = trick && skateTrickStage(trick).stage;
       const speed = Math.hypot(skater.vx, skater.vz);
+      const intendedFacing = session.backward ? 1 : 0;
+      const turnStep = dt * 3.8;
+      skater.facing += Math.max(-turnStep, Math.min(turnStep, intendedFacing - skater.facing));
+      const along = Math.sin(skater.heading) * skater.vx + Math.cos(skater.heading) * skater.vz;
+      skater.backwardStroke = (skater.facing > .5) !== (along < -.22);
+      const crossing = !trick && skater.facing === intendedFacing && Math.abs(steer) > .1 && along * glide > .95;
+      const side = Math.sign(steer);
+      const sameStep = crossover.side === side && crossover.backward === skater.backwardStroke;
+      if (crossing && !sameStep && crossover.strength < .06) {
+        crossover.side = side;
+        crossover.backward = skater.backwardStroke;
+        crossover.phase = 0;
+      }
+      const crossTarget = crossing && crossover.side === side && crossover.backward === skater.backwardStroke ? Math.min(1, speed / 2.65) : 0;
+      crossover.strength += (crossTarget - crossover.strength) * (1 - Math.exp(-dt * 11));
+      if (crossover.strength > .012) {
+        const cadence = (crossover.backward ? .73 : .84) + Math.min(speed, 8) * .065;
+        crossover.phase = (crossover.phase + cadence * dt) % 1;
+      }
       const steerScale = stage === "air" || spinning ? .36 : 1;
       skater.heading += steer * steerScale * (1.95 - Math.min(speed, 8) * .065) * dt;
       session.cameraHeading += (skater.heading - session.cameraHeading) * (1 - Math.exp(-dt * 7));
       skater.lean += (steer * Math.min(speed / 4, 1) - skater.lean) * (1 - Math.exp(-dt * 8));
       skater.stride += speed * dt * 1.35;
 
-      const cruise = glide * (glide > 0 ? 8.4 : 3.3);
+      const skateSpeed = (session.backward ? 7.25 : 8.4) + crossover.strength * .52;
+      const cruise = glide * (glide > 0 ? skateSpeed : 3.3);
       const target = spinning ? (stage === "entry" ? cruise * .2 : stage === "exit" ? cruise * .45 : 0)
         : trick ? Math.max(1.25, trick.speed * (stage === "hold" ? .76 : .90)) : cruise;
       const grip = 1 - Math.exp(-dt * (spinning ? 7.5 : trick ? 3.4 : glide ? 3.65 : nearCoach() ? 7 : .96));

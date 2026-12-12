@@ -19,6 +19,7 @@ export function initializeSkatingExperience(chapter, audio) {
   const nearbyCoach = dialog.querySelector("[data-skate-nearby]");
   const hint = dialog.querySelector("[data-skate-hint]");
   const trickStatus = dialog.querySelector("[data-skate-trick-status]");
+  const backward = dialog.querySelector("[data-skate-backward]");
   const pickers = new Map(Array.from(dialog.querySelectorAll("[data-skate-choice]"), select => [
     select.dataset.skateChoice, select,
   ]));
@@ -88,7 +89,13 @@ export function initializeSkatingExperience(chapter, audio) {
     const instruction = close ? "Click the coach or press E." :
       game.session.time < nudgeUntil ? "Skate closer to talk to the coach." : "Find the coach by the boards.";
     if (hint.textContent !== instruction) hint.textContent = instruction;
-    trickStatus.hidden = !game.session.trick;
+    const { skater, trick } = game.session;
+    const crossover = skater.crossover.strength > .42
+      ? (skater.crossover.backward ? "Backward crossovers" : "Forward crossovers") : "";
+    const move = trick?.profile.name ?? crossover;
+    if (trickStatus.textContent !== move) trickStatus.textContent = move;
+    trickStatus.hidden = !move;
+    backward.disabled = Boolean(trick);
     frame = requestAnimationFrame(render);
   }
 
@@ -100,6 +107,8 @@ export function initializeSkatingExperience(chapter, audio) {
     nudgeUntil = 0;
     marker = undefined;
     trickStatus.hidden = true;
+    backward.setAttribute("aria-pressed", "false");
+    backward.disabled = false;
     dialog.showModal();
     resizeSkateCanvas();
     canvas.focus({ preventScroll: true });
@@ -156,7 +165,12 @@ export function initializeSkatingExperience(chapter, audio) {
     }
   }
 
-  const actions = { " ": () => attemptTrick("jump"), x: () => attemptTrick("spin"), e: talkToCoach };
+  function toggleBackward() {
+    game.toggleBackward();
+    backward.setAttribute("aria-pressed", String(game.session.backward));
+  }
+
+  const actions = { " ": () => attemptTrick("jump"), x: () => attemptTrick("spin"), e: talkToCoach, b: toggleBackward };
   dialog.addEventListener("keydown", event => {
     if (clipboard.open || event.ctrlKey || event.altKey || event.metaKey || event.target.closest("select")) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -191,6 +205,10 @@ export function initializeSkatingExperience(chapter, audio) {
       canvas.focus({ preventScroll: true });
     });
   }
+  backward.addEventListener("click", () => {
+    toggleBackward();
+    canvas.focus({ preventScroll: true });
+  });
   canvas.addEventListener("click", event => {
     const chest = marker?.coachChest;
     if (!chest) return;
