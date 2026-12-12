@@ -511,6 +511,17 @@
         </div>
       </header>
       <div class="cards-desk">
+        <div class="cards-set-bar">
+          <div class="cards-set-picker" role="group" aria-label="Choose a team pack and binder">
+            <button type="button" data-cards-set="canadiens" aria-pressed="true">Montréal Canadiens</button>
+            <button type="button" data-cards-set="sharks" aria-pressed="false">San Jose Sharks</button>
+          </div>
+          <details class="cards-odds">
+            <summary>Pack odds</summary>
+            <p data-cards-odds></p>
+            <p>Young Guns are 23 and under in this edition. Card artwork is AI-generated.</p>
+          </details>
+        </div>
         <section class="cards-tray" aria-labelledby="cards-pack-title">
           <header class="cards-panel-header">
             <h3 id="cards-pack-title">Pack opening</h3>
@@ -519,7 +530,11 @@
           <div class="cards-pack-stage">
             <div class="cards-unopened" data-cards-unopened>
               <div class="cards-packet" data-cards-packet>
-                <div class="cards-wrapper" aria-hidden="true"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></div>
+                <div class="cards-wrapper" aria-hidden="true">
+                  <small data-cards-wrapper-city>Montréal</small>
+                  <strong data-cards-wrapper-team>Canadiens</strong>
+                  <span>Hockey cards</span>
+                </div>
                 <button class="cards-seal" type="button" data-cards-open aria-label="Tear open pack" aria-describedby="cards-pack-instructions">
                   <span class="cards-seal-edge" aria-hidden="true"></span>
                   <span class="cards-seal-strip" aria-hidden="true"></span>
@@ -532,9 +547,10 @@
         </section>
         <section class="cards-binder" aria-labelledby="cards-binder-title">
           <header class="cards-panel-header">
-            <h3 id="cards-binder-title">Collection binder</h3>
+            <h3 id="cards-binder-title" data-cards-binder-title>Canadiens binder</h3>
             <div class="cards-progress"><span data-cards-count></span><progress data-cards-progress aria-label="Cards collected"></progress></div>
           </header>
+          <label class="cards-series" for="cards-series-select">Series <select id="cards-series-select" aria-label="Card series" data-cards-series></select></label>
           <div class="cards-sleeve-page">
             <ol class="cards-sleeves" data-cards-sleeves aria-label="Binder sleeves"></ol>
           </div>
