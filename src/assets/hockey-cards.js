@@ -207,7 +207,9 @@ export function initializeHockeyCards(chapter) {
   const pulls = get("pulls");
   const sleeves = get("sleeves");
   const unopened = get("unopened");
-  const open = get("open");
+  const packet = get("packet");
+  const seal = get("open");
+  const peeledStrip = seal.querySelector(".cards-seal-peel");
   const instructions = get("instructions");
   const status = get("status");
   const count = get("count");
@@ -228,7 +230,9 @@ export function initializeHockeyCards(chapter) {
   let binderPage = 0;
   let dragged;
   let active = false;
-  let packAnimation;
+  let tear;
+  let cardTap;
+  let openingAnimations;
 
   function save() {
     try {
@@ -278,16 +282,28 @@ export function initializeHockeyCards(chapter) {
     pageCount.textContent = "Page " + (binderPage + 1) + " of " + pageTotal;
   }
 
-  function updatePack(animateIndex) {
+  function updatePack(animateIndex, opening = false) {
     const inProgress = state.pack.some(card => !card.filed);
-    open.hidden = inProgress;
-    pulls.hidden = !state.pack.length;
-    unopened.hidden = Boolean(state.pack.length);
-    open.textContent = state.pack.length ? "Open another pack" : "Open a pack";
+    pulls.hidden = !inProgress;
+    pulls.inert = opening;
+    unopened.hidden = inProgress && !opening;
+    unopened.inert = opening;
+    unopened.classList.toggle("is-opening", opening);
     const anyRevealed = state.pack.some(card => card.revealed && !card.filed);
-    instructions.textContent = !state.pack.length ? "Open a pack to pull three cards." :
-      !inProgress ? "Pack complete. Ready for the next three?" :
-      anyRevealed ? "File a card with its button or drag it into its sleeve." : "Turn over a card to see who you pulled.";
+    if (opening) {
+      instructions.textContent = "Sliding the cards out…";
+    } else if (!inProgress) {
+      instructions.textContent = state.pack.length ? "Pack filed. Tear across the top to open another." :
+        "Drag across the top to tear open the pack.";
+    } else {
+      instructions.textContent = anyRevealed ? "File a card with its button or drag it into its sleeve." :
+        "Flip the cards over one at a time.";
+    }
+
+    if (!inProgress) {
+      pulls.replaceChildren();
+      return;
+    }
 
     pulls.replaceChildren(...state.pack.map(({ id, revealed, filed }, index) => {
       const card = HOCKEY_CARD_SET[id];
@@ -324,7 +340,78 @@ export function initializeHockeyCards(chapter) {
   }
 
   function focusNextCard() {
-    (pulls.querySelector("[data-reveal], [data-file]") || open).focus({ preventScroll: true });
+    (pulls.querySelector("[data-reveal], [data-file]") || seal).focus({ preventScroll: true });
+  }
+
+  function showTear(amount, direction = 1) {
+    seal.style.setProperty("--tear", `${amount * 100}%`);
+    seal.style.setProperty("--peel-lift", `${amount * -12}px`);
+    seal.style.setProperty("--peel-angle", `${amount * direction * 13}deg`);
+    seal.classList.toggle("is-reverse", direction < 0);
+  }
+
+  function cancelTear() {
+    const pointer = tear?.id;
+    tear = undefined;
+    if (pointer !== undefined && seal.hasPointerCapture(pointer)) seal.releasePointerCapture(pointer);
+    showTear(0);
+  }
+
+  function cancelOpening() {
+    const animations = openingAnimations;
+    openingAnimations = undefined;
+    for (const animation of animations ?? []) animation.cancel();
+    cancelTear();
+  }
+
+  function finishOpening() {
+    updatePack();
+    showTear(0);
+    status.textContent = "Pack opened. Three cards ready to reveal.";
+    focusNextCard();
+  }
+
+  function openPack(direction) {
+    if (!dialog.open || !collection.openPack()) return;
+    save();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishOpening();
+      return;
+    }
+
+    showTear(1, direction);
+    updatePack(undefined, true);
+    const wrapper = packet.getBoundingClientRect();
+    const mouth = wrapper.top + 9;
+    const currentPeel = getComputedStyle(peeledStrip).transform;
+    const strip = peeledStrip.animate([
+      { transform: currentPeel, opacity: 1 },
+      { transform: `translate(${direction * 54}px, -43px) rotate(${direction * 32}deg)`, opacity: 0 },
+    ], { duration: 250, easing: "ease-out", fill: "both" });
+    const foil = packet.querySelector(".cards-wrapper").animate([
+      { opacity: 1 },
+      { opacity: 1, offset: .28 },
+      { opacity: 0, transform: "translateY(23px) scale(.95)" },
+    ], { duration: 490, easing: "ease-in", fill: "both" });
+    const cards = [...pulls.querySelectorAll("[data-reveal]")].map((card, index) => {
+      const destination = card.getBoundingClientRect();
+      const center = wrapper.left + wrapper.width / 2 - destination.left - destination.width / 2;
+      const scale = Math.min(.9, wrapper.width * .81 / destination.width);
+      const start = mouth - destination.top + destination.height * (scale - 1) / 2;
+      return card.animate([
+        { transform: `translate(${center}px, ${start}px) scale(${scale})`, clipPath: "inset(0 0 100% 0)", opacity: 0 },
+        { transform: `translate(${center}px, ${start - 38}px) scale(${scale})`, clipPath: "inset(0 0 56% 0)", opacity: 1, offset: .36 },
+        { transform: `translate(${center * .55}px, -24px) scale(.94)`, clipPath: "inset(0)", offset: .68 },
+        { transform: "none", clipPath: "inset(0)" },
+      ], { delay: 100 + index * 65, duration: 560, easing: "ease-in-out", fill: "both" });
+    });
+    const animations = [strip, foil, ...cards];
+    openingAnimations = animations;
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (openingAnimations !== animations) return;
+      cancelOpening();
+      if (dialog.open) finishOpening();
+    });
   }
 
   function fileCard(index, id, keepFocus) {
@@ -341,6 +428,7 @@ export function initializeHockeyCards(chapter) {
   entry.hidden = false;
   entry.addEventListener("click", () => {
     if (!active || dialog.open) return;
+    cancelOpening();
     updatePack();
     updateBinder();
     status.textContent = "";
@@ -349,42 +437,83 @@ export function initializeHockeyCards(chapter) {
   close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
     dragged = undefined;
-    packAnimation?.cancel();
+    cardTap = undefined;
+    cancelOpening();
     if (active) entry.focus({ preventScroll: true });
   });
 
-  open.addEventListener("click", () => {
-    if (!collection.openPack()) return;
-    save();
-    updatePack();
-    status.textContent = "Pack opened. Three cards ready to reveal.";
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      packAnimation = pulls.animate([
-        { opacity: .15, transform: "translateY(9px) scale(.94)" },
-        { opacity: 1, transform: "translateY(0) scale(1)" },
-      ], { duration: 320, easing: "ease-out" });
-    }
-    focusNextCard();
+  seal.addEventListener("pointerdown", event => {
+    if (tear || !event.isPrimary || event.button !== 0) return;
+    const { left, right, width } = packet.getBoundingClientRect();
+    const direction = event.clientX <= left + width / 2 ? 1 : -1;
+    const edge = direction > 0 ? right : left;
+    tear = {
+      id: event.pointerId, x: event.clientX, direction,
+      distance: Math.max(width * .45, Math.abs(edge - event.clientX) - 6),
+    };
+    seal.setPointerCapture(event.pointerId);
+  });
+  function tearProgress(event) {
+    return Math.max(0, Math.min(1, (event.clientX - tear.x) * tear.direction / tear.distance));
+  }
+  seal.addEventListener("pointermove", event => {
+    if (event.pointerId === tear?.id) showTear(tearProgress(event), tear.direction);
+  });
+  seal.addEventListener("pointerup", event => {
+    if (event.pointerId !== tear?.id) return;
+    const { direction } = tear;
+    const complete = tearProgress(event) === 1;
+    cancelTear();
+    if (complete) openPack(direction);
+  });
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    seal.addEventListener(type, event => {
+      if (event.pointerId === tear?.id) cancelTear();
+    });
+  }
+  seal.addEventListener("click", event => {
+    if (event.detail === 0) openPack(1);
   });
 
+  function revealCard(index) {
+    if (openingAnimations || !collection.reveal(index)) return;
+    save();
+    const { id } = state.pack[index];
+    binderPage = Math.floor(id / CARDS_PER_PAGE);
+    updateBinder();
+    updatePack(index);
+    pulls.querySelector('[data-file="' + index + '"]').focus({ preventScroll: true });
+    const card = HOCKEY_CARD_SET[id];
+    status.textContent = "Revealed " + card.name + (card.foil ? ", foil edition." : ".");
+  }
+
   pulls.addEventListener("click", event => {
-    const action = event.target.closest("button");
-    if (!action) return;
-    if ("reveal" in action.dataset) {
-      const index = Number(action.dataset.reveal);
-      if (!collection.reveal(index)) return;
-      save();
-      const { id } = state.pack[index];
-      binderPage = Math.floor(id / CARDS_PER_PAGE);
-      updateBinder();
-      updatePack(index);
-      pulls.querySelector('[data-file="' + index + '"]').focus({ preventScroll: true });
-      const card = HOCKEY_CARD_SET[id];
-      status.textContent = "Revealed " + card.name + (card.foil ? ", foil edition." : ".");
-      return;
+    const reveal = event.target.closest("[data-reveal]");
+    if (reveal) revealCard(Number(reveal.dataset.reveal));
+    const file = event.target.closest("[data-file]");
+    if (file) {
+      const index = Number(file.dataset.file);
+      fileCard(index, state.pack[index].id, true);
     }
-    const index = Number(action.dataset.file);
-    fileCard(index, state.pack[index].id, true);
+  });
+
+  // Touch activation can arrive before the browser resumes click synthesis after a swipe.
+  pulls.addEventListener("pointerdown", event => {
+    const card = event.target.closest("[data-reveal]");
+    if (card && event.pointerType === "touch" && event.isPrimary) {
+      cardTap = { id: event.pointerId, card, x: event.clientX, y: event.clientY };
+    }
+  });
+  pulls.addEventListener("pointerup", event => {
+    if (cardTap?.id !== event.pointerId) return;
+    const { card, x, y } = cardTap;
+    cardTap = undefined;
+    if (card.contains(event.target) && Math.hypot(event.clientX - x, event.clientY - y) < 12) {
+      revealCard(Number(card.dataset.reveal));
+    }
+  });
+  pulls.addEventListener("pointercancel", event => {
+    if (cardTap?.id === event.pointerId) cardTap = undefined;
   });
 
   for (const [button, direction] of [[previous, -1], [next, 1]]) {

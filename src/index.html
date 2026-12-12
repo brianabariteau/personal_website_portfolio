@@ -511,14 +511,20 @@
         <section class="cards-tray" aria-labelledby="cards-pack-title">
           <header class="cards-panel-header">
             <h3 id="cards-pack-title">Pack opening</h3>
-            <p data-cards-instructions>Open a pack to pull three cards.</p>
+            <p id="cards-pack-instructions" data-cards-instructions>Drag across the top to tear open the pack.</p>
           </header>
-          <div class="cards-unopened" data-cards-unopened>
-            <div class="cards-wrapper" aria-hidden="true"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></div>
-          </div>
-          <ul class="cards-pulls" data-cards-pulls aria-label="Cards from this pack" hidden></ul>
-          <div class="cards-pack-actions">
-            <button class="cards-primary" type="button" data-cards-open>Open a pack</button>
+          <div class="cards-pack-stage">
+            <div class="cards-unopened" data-cards-unopened>
+              <div class="cards-packet" data-cards-packet>
+                <div class="cards-wrapper" aria-hidden="true"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></div>
+                <button class="cards-seal" type="button" data-cards-open aria-label="Tear open pack" aria-describedby="cards-pack-instructions">
+                  <span class="cards-seal-edge" aria-hidden="true"></span>
+                  <span class="cards-seal-strip" aria-hidden="true"></span>
+                  <span class="cards-seal-peel" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <ul class="cards-pulls" data-cards-pulls aria-label="Cards from this pack" hidden></ul>
           </div>
         </section>
         <section class="cards-binder" aria-labelledby="cards-binder-title">
