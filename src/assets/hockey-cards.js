@@ -1,5 +1,6 @@
 import { createHockeyCardCollection, HOCKEY_CARD_SERIES } from "./hockey-card-sets.js";
 import { HOCKEY_CARD_PHOTOS } from "./hockey-card-photos.js";
+import { HOCKEY_PLAYER_STATS, HOCKEY_STATS_DATE } from "./hockey-player-stats.js";
 
 const CARDS_PER_PAGE = 6;
 const PACK_SLIDE_DELAY = 100;
@@ -9,17 +10,26 @@ const FOIL_ARTWORK = {
   canadiens: new URL("./canadiens-card-illustrations-v2.webp", import.meta.url).href,
   sharks: new URL("./sharks-card-illustrations-v2.webp", import.meta.url).href,
 };
-const NHL_PHOTO_PROFILES = {
-  "adam-engstrom": "https://www.nhl.com/canadiens/player/adam-engstrom-8483686/stats",
-  "jacob-fowler": "https://www.nhl.com/canadiens/player/jacob-fowler-8484170/stats",
-  "nolan-allan": "https://www.nhl.com/sharks/player/nolan-allan-8482700/stats",
-};
+const NHL_STATS_DATE_LABEL = new Intl.DateTimeFormat("en-CA", {
+  dateStyle: "medium", timeZone: "UTC",
+}).format(new Date(HOCKEY_STATS_DATE + "T00:00:00Z"));
 
-function createHockeyCardFace(card, set) {
+function hockeyProfileLink(stats, label) {
+  const link = document.createElement("a");
+  link.href = "https://www.nhl.com/player/" + stats.profile;
+  link.textContent = label;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.draggable = false;
+  return link;
+}
+
+function createHockeyCardFace(card, set, thumbnail = false) {
   const face = document.createElement("div");
   face.className = "cards-face cards-face-" + card.series;
   face.dataset.cardId = card.id;
   face.dataset.cardSeries = card.series;
+  if (thumbnail) face.setAttribute("aria-hidden", "true");
 
   const edition = document.createElement("div");
   edition.className = "cards-edition";
@@ -37,6 +47,7 @@ function createHockeyCardFace(card, set) {
     art.setAttribute("aria-hidden", "true");
     const portrait = document.createElement("img");
     portrait.src = illustrated ? FOIL_ARTWORK[set.id] : photo.url;
+    if (!illustrated && photo.position) portrait.style.objectPosition = photo.position;
     portrait.alt = "";
     portrait.draggable = false;
     if (illustrated) {
@@ -50,17 +61,10 @@ function createHockeyCardFace(card, set) {
     const initials = document.createElement("strong");
     initials.setAttribute("aria-hidden", "true");
     initials.textContent = card.name.split(" ").map(word => word[0]).join("");
-    const profile = NHL_PHOTO_PROFILES[card.player];
-    const label = document.createElement(profile ? "a" : "span");
-    label.textContent = "Photo unavailable";
-    if (profile) {
-      label.href = profile;
-      label.target = "_blank";
-      label.rel = "noopener";
-      label.draggable = false;
-      label.textContent = "NHL profile ↗";
-      label.setAttribute("aria-label", card.name + " NHL profile");
-    }
+    const stats = HOCKEY_PLAYER_STATS[card.player];
+    const label = !thumbnail && stats ? hockeyProfileLink(stats, "NHL profile ↗") : document.createElement("span");
+    if (label.matches("a")) label.setAttribute("aria-label", card.name + " NHL profile");
+    else label.textContent = "Photo unavailable";
     art.append(initials, label);
   }
 
@@ -73,6 +77,80 @@ function createHockeyCardFace(card, set) {
   details.append(name, position);
   face.append(edition, art, details);
   return face;
+}
+
+const SKATER_CARD_COLUMNS = [
+  ["GP", "Games played"], ["G", "Goals"], ["A", "Assists"], ["PTS", "Points"], ["+/−", "Plus/minus"],
+];
+const GOALIE_CARD_COLUMNS = [
+  ["GP", "Games played"], ["W", "Wins"], ["SV%", "Save percentage"], ["GAA", "Goals-against average"], ["SO", "Shutouts"],
+];
+
+function createHockeyCardReverse(card, set) {
+  const stats = HOCKEY_PLAYER_STATS[card.player];
+  const reverse = document.createElement("div");
+  reverse.className = "cards-card-reverse";
+
+  const edition = document.createElement("div");
+  edition.className = "cards-reverse-edition";
+  const team = document.createElement("span");
+  team.textContent = set.label;
+  const number = document.createElement("span");
+  number.textContent = card.number;
+  edition.append(team, number);
+
+  const name = document.createElement("strong");
+  name.className = "cards-reverse-name";
+  name.textContent = card.name;
+  const position = document.createElement("p");
+  position.className = "cards-reverse-position";
+  position.textContent = card.position + (stats?.number ? " · #" + stats.number : "");
+  reverse.append(edition, name, position);
+
+  if (!stats) {
+    const notice = document.createElement("p");
+    notice.textContent = "NHL stats unavailable for this card.";
+    reverse.append(notice);
+    return reverse;
+  }
+
+  const goalie = card.position === "Goaltender";
+  const columns = goalie ? GOALIE_CARD_COLUMNS : SKATER_CARD_COLUMNS;
+  const table = document.createElement("table");
+  table.className = "cards-stat-table";
+  table.createCaption().textContent = "NHL regular season";
+  const headings = table.createTHead().insertRow();
+  for (const [short, label] of [["Season", "Season"], ...columns]) {
+    const heading = document.createElement("th");
+    heading.scope = "col";
+    heading.setAttribute("aria-label", label);
+    heading.textContent = short;
+    headings.append(heading);
+  }
+  function addRow(section, label, values) {
+    const row = section.insertRow();
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    row.append(heading);
+    values.forEach((value, index) => {
+      const abbreviation = columns[index][0];
+      const cell = row.insertCell();
+      if (value === null) cell.textContent = "—";
+      else if (abbreviation === "SV%") cell.textContent = (value * 100).toFixed(1) + "%";
+      else if (abbreviation === "GAA") cell.textContent = value.toFixed(2);
+      else if (abbreviation === "+/−" && value > 0) cell.textContent = "+" + value;
+      else cell.textContent = String(value);
+    });
+  }
+  const seasons = table.createTBody();
+  for (const [season, ...values] of stats.seasons) addRow(seasons, season, values);
+  addRow(table.createTFoot(), "Career", stats.career);
+  const source = document.createElement("p");
+  source.className = "cards-reverse-source";
+  source.append("As of " + NHL_STATS_DATE_LABEL + " · ", hockeyProfileLink(stats, "NHL.com"));
+  reverse.append(table, source);
+  return reverse;
 }
 
 export function initializeHockeyCards(chapter, audio) {
@@ -100,6 +178,12 @@ export function initializeHockeyCards(chapter, audio) {
   const teamButtons = [...dialog.querySelectorAll("[data-cards-set]")];
   const odds = get("odds");
   const photoCredits = get("photo-credits");
+  const suppliedPhotos = get("supplied-photos");
+  const inspector = get("inspector");
+  const inspectorTitle = get("inspector-title");
+  const inspectedCard = get("inspector-card");
+  const flip = get("inspector-flip");
+  let inspectedSleeve;
   const previous = dialog.querySelector('[data-cards-page="-1"]');
   const next = dialog.querySelector('[data-cards-page="1"]');
   const storageKey = "portfolio-hockey-cards-v2";
@@ -160,7 +244,13 @@ export function initializeHockeyCards(chapter, audio) {
       sleeve.dataset.sleeve = card.id;
       sleeve.classList.toggle("is-ready", pack.some(pull => pull.id === card.id && pull.revealed && !pull.filed));
       if (copies) {
-        sleeve.append(createHockeyCardFace(card, set));
+        const inspect = document.createElement("button");
+        inspect.type = "button";
+        inspect.className = "cards-inspect";
+        inspect.dataset.inspectCard = card.id;
+        inspect.setAttribute("aria-label", "Inspect " + card.name + ", " + HOCKEY_CARD_SERIES[card.series].name);
+        inspect.setAttribute("aria-haspopup", "dialog");
+        sleeve.append(createHockeyCardFace(card, set, true), inspect);
         if (copies > 1) {
           const quantity = document.createElement("span");
           quantity.className = "cards-quantity";
@@ -251,9 +341,10 @@ export function initializeHockeyCards(chapter, audio) {
     wrapperCity.textContent = set.city;
     wrapperTeam.textContent = set.team;
     for (const button of teamButtons) button.setAttribute("aria-pressed", String(button.dataset.cardsSet === set.id));
+    suppliedPhotos.hidden = set.id !== "canadiens";
     photoCredits.replaceChildren(...set.series.base.flatMap(card => {
       const photo = HOCKEY_CARD_PHOTOS[card.player];
-      if (!photo) return [];
+      if (!photo?.source) return [];
       const credit = document.createElement("li");
       const source = document.createElement("a");
       source.href = photo.source;
@@ -268,6 +359,7 @@ export function initializeHockeyCards(chapter, audio) {
       credit.append(source, " by " + photo.author + " · ", license);
       return [credit];
     }));
+    photoCredits.hidden = !photoCredits.childElementCount;
     updatePack();
     updateBinder();
   }
@@ -275,6 +367,40 @@ export function initializeHockeyCards(chapter, audio) {
   function focusNextCard() {
     (pulls.querySelector("[data-reveal], [data-file]") || seal).focus({ preventScroll: true });
   }
+
+  function showInspectedSide(stats) {
+    const [face, reverse] = inspectedCard.children;
+    inspectedCard.classList.toggle("is-flipped", stats);
+    face.inert = stats;
+    reverse.inert = !stats;
+    flip.textContent = stats ? "Flip to front" : "Flip to stats";
+  }
+
+  function flipInspectedCard() {
+    showInspectedSide(!inspectedCard.classList.contains("is-flipped"));
+    audio?.flipCard();
+  }
+
+  sleeves.addEventListener("click", event => {
+    const button = event.target.closest("[data-inspect-card]");
+    if (!button || inspector.open) return;
+    const set = collection.activeSet();
+    const card = set.byId.get(button.dataset.inspectCard);
+    inspectedSleeve = button;
+    inspectorTitle.textContent = card.name;
+    inspectedCard.replaceChildren(createHockeyCardFace(card, set), createHockeyCardReverse(card, set));
+    showInspectedSide(false);
+    inspector.showModal();
+  });
+  flip.addEventListener("click", flipInspectedCard);
+  inspectedCard.addEventListener("click", event => {
+    if (!event.target.closest("a") && window.getSelection()?.isCollapsed !== false) flipInspectedCard();
+  });
+  get("inspector-close").addEventListener("click", () => inspector.close());
+  inspector.addEventListener("close", () => {
+    if (dialog.open && inspectedSleeve?.isConnected) inspectedSleeve.focus({ preventScroll: true });
+    inspectedSleeve = undefined;
+  });
 
   function showTear(amount, direction = 1) {
     seal.style.setProperty("--tear", `${amount * 100}%`);
@@ -374,6 +500,7 @@ export function initializeHockeyCards(chapter, audio) {
   });
   close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
+    if (inspector.open) inspector.close();
     dragged = undefined;
     cardTap = undefined;
     cancelOpening();
@@ -524,6 +651,7 @@ export function initializeHockeyCards(chapter, audio) {
   return {
     setActive(enabled) {
       active = enabled;
+      if (!active && inspector.open) inspector.close();
       if (!active && dialog.open) dialog.close();
     },
   };

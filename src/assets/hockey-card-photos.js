@@ -1,142 +1,79 @@
-// Wikimedia Commons photo credits. The card portraits are cropped and resized.
+// Supplied Canadiens photos include framing positions. Wikimedia Commons photos retain their source credits.
 const PHOTO_CREDITS = {
   "josh-anderson": {
-    "author": "John Saraya / TheAHL",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Josh_Anderson_hockey.jpg"
+    "position": "50% 0%"
   },
   "owen-beck": {
-    "author": "Maniacduhockey",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Owen_Beck_2024-09-28.jpg"
+    "position": "72% 0%"
   },
   "zachary-bolduc": {
-    "author": "Shayypy",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Zach_Bolduc_warmup_skating_(cropped).png"
+    "position": "48% 0%"
   },
   "cole-caufield": {
-    "author": "All-Pro Reels",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Cole_Caufield_-_51705958267_(cropped).jpg"
+    "position": "43% 0%"
   },
   "phillip-danault": {
-    "author": "Ryan Tanner",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Phillip_Danault_Warmup.jpg"
+    "position": "50% 14%"
   },
   "ivan-demidov": {
-    "author": "RemAzox",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Demidov_93_Face_Face_Espoirs_(cropped).png"
+    "position": "44% 0%"
   },
   "jake-evans": {
-    "author": "All-Pro Reels from District of Columbia, USA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Jake_Evans_-_Canadiens_Capitals_Hockey_(51706742966)_(cropped).jpg"
+    "position": "50% 0%"
   },
   "oliver-kapanen": {
-    "author": "Kaiser matias",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Oliver_Kapanen_2022.08.15.jpg"
+    "position": "59% 0%"
   },
   "chris-kreider": {
-    "author": "Lisa Gansky from New York, NY, USA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Chris_Kreider_-_New_York_Rangers.jpg"
+    "position": "50% 8%"
   },
   "dylan-larkin": {
-    "author": "OSPORT.TV",
-    "license": "CC BY 2.5",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
-    "source": "https://commons.wikimedia.org/wiki/File:Larkin_USA1.png"
+    "position": "26% 0%"
   },
   "alex-newhook": {
-    "author": "Maniacduhockey",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Alex_Newhook_2024-09-28.jpg"
+    "position": "50% 0%"
   },
   "juraj-slafkovsky": {
-    "author": "Jenn G from Seattle, WA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Juraj_Slafkovsk%C3%BD_(52551461180)_(1).jpg"
+    "position": "37% 0%"
   },
   "nick-suzuki": {
-    "author": "Princesse sabrina",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Nick_Suzuki(nicolas_suzuki).jpg"
+    "position": "77% 0%"
   },
   "alexandre-texier": {
-    "author": "Jenn G from Seattle, WA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Stephenson_10_8_(54055798351)_(cropped).jpg"
+    "position": "37% 0%"
   },
   "florian-xhekaj": {
-    "author": "Gatarys",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Florian_Xhekaj.jpg"
+    "position": "38% 0%"
   },
   "alexandre-carrier": {
-    "author": "Jenn G from Seattle, WA",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Nashville_Predators_at_Seattle_Kraken_-_November_3%2C_2023_-_Jared_McCann_and_Alexandre_Carrier_(53308181704)_(cropped).jpg"
+    "position": "50% 0%"
   },
   "noah-dobson": {
-    "author": "Jenn G",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Noah_Dobson_on_the_Islanders.jpg"
+    "position": "50% 0%"
+  },
+  "adam-engstrom": {
+    "position": "45% 0%"
   },
   "kaiden-guhle": {
-    "author": "Kaiser matias",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Kaiden_Guhle_2022.05.23.jpg"
+    "position": "50% 0%"
   },
   "lane-hutson": {
-    "author": "Sandro Halank, Wikimedia Commons",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:2023-05-09_Deutschland_gegen_USA_%28Eishockey-L%C3%A4nderspiel%29_by_Sandro_Halank%E2%80%93092.jpg"
+    "position": "50% 0%"
   },
   "mike-matheson": {
-    "author": "Jenn G",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Mike_Matheson_3-12-2025_%28cropped%29.jpg"
+    "position": "35% 0%"
   },
   "david-reinbacher": {
-    "author": "Maniacduhockey",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:David_Reinbacher_2024-09-28.jpg"
+    "position": "54% 0%"
   },
   "arber-xhekaj": {
-    "author": "Gatarys",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Arber_Xhekaj.jpg"
+    "position": "27% 0%"
   },
   "jakub-dobes": {
-    "author": "Jenn G",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-    "source": "https://commons.wikimedia.org/wiki/File:Jakub_Dobe%C5%A1_2025_(cropped).jpg"
+    "position": "55% 0%"
+  },
+  "jacob-fowler": {
+    "position": "39% 0%"
   },
   "macklin-celebrini": {
     "author": "Jesse Kornblum",

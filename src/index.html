@@ -524,6 +524,7 @@
           <details class="cards-photo-credits">
             <summary>Photo credits</summary>
             <p>Player photos are cropped and resized for the cards.</p>
+            <p data-cards-supplied-photos hidden>Canadiens photos supplied by Briana.</p>
             <ul data-cards-photo-credits></ul>
           </details>
         </div>
@@ -567,6 +568,18 @@
         </section>
       </div>
       <p class="cards-status" data-cards-status role="status"></p>
+      <dialog class="cards-inspector" data-cards-inspector aria-labelledby="cards-inspector-title">
+        <header class="cards-inspector-header">
+          <h3 id="cards-inspector-title" data-cards-inspector-title>Card details</h3>
+          <button type="button" data-cards-inspector-close>Back to binder</button>
+        </header>
+        <div class="cards-inspector-stage">
+          <div class="cards-inspector-card" id="cards-inspector-card" data-cards-inspector-card></div>
+        </div>
+        <div class="cards-inspector-actions">
+          <button type="button" data-cards-inspector-flip aria-controls="cards-inspector-card" autofocus>Flip to stats</button>
+        </div>
+      </dialog>
     </dialog>
     <template data-soccer-stadium-list>
       <dl class="soccer-stadium-list">

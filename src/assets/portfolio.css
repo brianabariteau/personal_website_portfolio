@@ -2302,6 +2302,21 @@ button.chapter-location {
   box-shadow: 0 0 .65rem #e4b76b77;
 }
 .cards-sleeve .cards-face { height: 100%; }
+.cards-dialog .cards-inspect,
+.cards-dialog .cards-inspect:hover:not(:disabled) {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+.cards-dialog .cards-inspect:focus-visible { outline-offset: -3px; }
+.cards-sleeve:has(.cards-inspect:hover) { box-shadow: 0 0 .55rem #e4b76b77; }
 .cards-empty {
   align-content: center;
   justify-items: center;
@@ -2334,6 +2349,109 @@ button.chapter-location {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.cards-inspector {
+  width: min(calc(100% - 1rem), 27rem);
+  max-height: calc(100dvh - 1rem);
+  padding: clamp(.65rem, 2.1dvh, 1.1rem);
+  border: 1px solid #ad9163;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 0, #405447, #1a2a24 70%);
+  color: #fff1d5;
+  box-shadow: 0 14px 46px #080f0c9c;
+  overscroll-behavior: contain;
+}
+.cards-inspector::backdrop { background: #0a100cd4; }
+.cards-inspector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: clamp(.5rem, 1.75dvh, .9rem);
+}
+.cards-inspector-header h3 {
+  margin: 0;
+  font: 400 clamp(1.1rem, 4.9vw, 1.8rem)/1.05 var(--serif);
+}
+.cards-inspector-header button { flex-shrink: 0; }
+.cards-inspector-stage { display: grid; justify-items: center; perspective: 1100px; }
+.cards-inspector-card {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: min(100%, 20rem, max(11.5rem, calc((100dvh - 7rem) * .7)));
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(.28, .76, .3, 1);
+}
+.cards-inspector-card.is-flipped { transform: rotateY(-180deg); }
+.cards-inspector-card > :is(.cards-face, .cards-card-reverse) {
+  grid-area: 1 / 1;
+  height: 100%;
+  min-height: 0;
+  backface-visibility: hidden;
+  cursor: pointer;
+}
+.cards-inspector-card .cards-card-details strong { font-size: clamp(1rem, 9.5cqw, 2rem); }
+.cards-inspector-card .cards-card-details span,
+.cards-inspector-card .cards-edition { font-size: clamp(.65rem, 5.5cqw, .91rem); }
+.cards-card-reverse {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  min-width: 0;
+  padding: 5%;
+  overflow: hidden;
+  border: 1px solid #ceac7e;
+  border-radius: 4px;
+  color: #25241f;
+  background: radial-gradient(ellipse at top, #fff8e7, #eaddc2);
+  box-shadow: inset 0 0 0 3px #fff5df, 0 7px 26px #060a07a8;
+  transform: rotateY(180deg);
+}
+.cards-reverse-edition {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .35rem;
+  padding-bottom: .36em;
+  border-bottom: 2px solid var(--club-accent);
+  color: var(--club-dark);
+  font: 700 clamp(.55rem, 5.1cqw, .79rem)/1.16 var(--sans);
+  text-transform: uppercase;
+}
+.cards-reverse-edition :last-child { white-space: nowrap; }
+.cards-reverse-name {
+  margin-top: .35em;
+  font: 400 clamp(1rem, 10.5cqw, 2rem)/1 var(--serif);
+}
+.cards-reverse-position, .cards-reverse-source { font: 600 clamp(.57rem, 5cqw, .8rem)/1.25 var(--sans); }
+.cards-reverse-position { margin: .35em 0 .65em; }
+.cards-stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font: clamp(.54rem, 5cqw, .85rem)/1.22 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.cards-stat-table caption {
+  margin-bottom: .45em;
+  color: var(--club-dark);
+  text-align: left;
+  font-weight: 700;
+}
+.cards-stat-table th, .cards-stat-table td { padding: .35em .17em; white-space: nowrap; }
+.cards-stat-table tr > :first-child { text-align: left; }
+.cards-stat-table thead { border-bottom: 1px solid #927e60; }
+.cards-stat-table tbody > tr:nth-child(odd) { background: #94734f19; }
+.cards-stat-table tbody th { font-weight: inherit; }
+.cards-stat-table tfoot { border-top: 1px solid #927e60; font-weight: 700; }
+.cards-reverse-source { margin: auto 0 0; padding-top: .65em; }
+.cards-reverse-source a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cards-inspector-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(.5rem, 1.7dvh, .85rem);
 }
 
 @media (min-width: 681px) {
