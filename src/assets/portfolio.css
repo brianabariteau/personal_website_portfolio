@@ -2562,9 +2562,15 @@ button.chapter-location {
 }
 .cards-reverse-position, .cards-reverse-source { font: 600 clamp(.57rem, 5cqw, .8rem)/1.25 var(--sans); }
 .cards-reverse-position { margin: .35em 0 .65em; }
+.cards-football-reverse {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  cursor: default;
+}
+.cards-football-reverse:focus-visible { outline: 2px solid var(--club-accent); outline-offset: -3px; }
 .cards-football-details {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: .5em .9em;
   margin: .65em 0 0;
   padding-top: .65em;
@@ -2573,6 +2579,11 @@ button.chapter-location {
 }
 .cards-football-details dt { font-weight: 700; color: var(--club-dark); }
 .cards-football-details dd { margin: 0; }
+.cards-football-note, .cards-football-career-heading {
+  margin: .4em 0 .55em;
+  font: clamp(.65rem, 5.4cqw, .9rem)/1.35 var(--sans);
+}
+.cards-football-career-heading { color: var(--club-dark); font-weight: 700; }
 .cards-stat-table {
   width: 100%;
   border-collapse: collapse;
@@ -2592,6 +2603,12 @@ button.chapter-location {
 .cards-stat-table tbody > tr:nth-child(odd) { background: #94734f19; }
 .cards-stat-table tbody th { font-weight: inherit; }
 .cards-stat-table tfoot { border-top: 1px solid #927e60; font-weight: 700; }
+.cards-club-career { table-layout: fixed; font-size: clamp(.57rem, 4.5cqw, .8rem); }
+.cards-club-career th, .cards-club-career td { white-space: normal; overflow-wrap: anywhere; }
+.cards-club-career th:first-child { width: 42%; }
+.cards-club-career th:last-child { width: 21%; }
+.cards-club-career :is(th, td):nth-child(2) { text-align: left; }
+.cards-club-career small { display: block; font-size: .8em; }
 .cards-career-highlight {
   margin-top: .75em;
   padding: .55em .7em;
@@ -2624,6 +2641,7 @@ button.chapter-location {
   min-height: 200px;
   background: #0e1511;
 }
+.cards-highlight-player p { margin: 0; padding: 1rem; }
 .cards-highlight-player iframe {
   position: absolute;
   inset: 0;

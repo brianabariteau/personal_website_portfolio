@@ -71,6 +71,12 @@ const members = {
       url: "https://www.liverpoolfc.com/news/liverpool-fc-use-liver-bird-across-digital-platforms",
       sourceLabel: "About the Liver Bird",
     },
+    {
+      slug: "anfield-mighty-red", name: "Anfield & Mighty Red", position: "Stadium & mascot", edition: "Club Special",
+      note: "Anfield has been Liverpool’s home since 1892. Mighty Red, the club’s Liver Bird mascot, made his debut in 2012.",
+      url: "https://www.liverpoolfc.com/news/meet-mighty-red-summer-lfc-stadium-tour",
+      sourceLabel: "Meet Mighty Red at Anfield",
+    },
   ],
 };
 
