@@ -2466,6 +2466,12 @@ button.chapter-location {
 .cards-career-highlight strong { color: var(--club-dark); }
 .cards-career-highlight p { margin: .23em 0; }
 .cards-career-highlight a { display: inline-block; font-weight: 600; }
+.cards-career-highlight button {
+  min-height: 24px;
+  padding: .18em .55em;
+  font: 600 1em/1.25 var(--sans);
+}
+.cards-career-highlight button:focus-visible { outline-color: var(--club-dark); }
 .cards-reverse-source { margin: auto 0 0; padding-top: .65em; }
 :is(.cards-reverse-source, .cards-career-highlight) a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .cards-inspector-actions {
@@ -2473,6 +2479,27 @@ button.chapter-location {
   justify-content: center;
   margin-top: clamp(.5rem, 1.7dvh, .85rem);
 }
+.cards-highlight-dialog { width: min(calc(100% - 1rem), 48rem); }
+.cards-highlight-player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background: #0e1511;
+}
+.cards-highlight-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.cards-highlight-source {
+  display: inline-block;
+  margin-top: .65rem;
+  font: 600 .8rem/1.3 var(--sans);
+}
+.cards-highlight-source:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 @media (min-width: 681px) {
   .cards-sleeve-page { max-width: calc((100dvh - 16.5rem) * 1.05 + 4rem); min-width: min(100%, 11rem); margin-inline: auto; }

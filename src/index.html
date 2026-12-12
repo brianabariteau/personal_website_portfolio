@@ -577,6 +577,14 @@
         <div class="cards-inspector-actions">
           <button type="button" data-cards-inspector-flip aria-controls="cards-inspector-card" autofocus>Flip to back</button>
         </div>
+        <dialog class="cards-inspector cards-highlight-dialog" data-cards-highlight-dialog aria-labelledby="cards-highlight-title">
+          <header class="cards-inspector-header">
+            <h3 id="cards-highlight-title" data-cards-highlight-title>Game highlight</h3>
+            <button type="button" data-cards-highlight-close autofocus>Back to card</button>
+          </header>
+          <div class="cards-highlight-player" data-cards-highlight-player></div>
+          <a class="cards-highlight-source" data-cards-highlight-source target="_blank" rel="noopener">Original source ↗</a>
+        </dialog>
       </dialog>
     </dialog>
     <template data-soccer-stadium-list>

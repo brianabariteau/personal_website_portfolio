@@ -1,12 +1,21 @@
+function nhlHighlightVideo(id) {
+  return "https://players.brightcove.net/6415718365001/D3UCGynRWU_default/index.html?videoId=" + id + "&autoplay=true&playsinline=true";
+}
+
+function youtubeHighlightVideo(id) {
+  return "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1";
+}
+
 export const HOCKEY_FOIL_HIGHLIGHTS = {
   "cole-caufield": {
     text: "His first NHL goal was the overtime winner in a 3–2 victory over Ottawa on May 1, 2021.",
     url: "https://www.youtube.com/watch?v=jit5gWL5L6M",
-    video: true,
+    video: youtubeHighlightVideo("jit5gWL5L6M"),
   },
   "nick-suzuki": {
     text: "In 2025–26, he became the first Canadien since Mats Näslund in 1985–86 to reach 100 points in a season.",
     url: "https://www.nhl.com/canadiens/news/nick-suzuki-registers-100-point-season-apr-12-2026",
+    video: nhlHighlightVideo("6392989796112"),
   },
   "juraj-slafkovsky": {
     text: "At 17, he scored seven goals to help Slovakia win bronze and was named MVP of the 2022 Olympic tournament.",
@@ -19,6 +28,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "ivan-demidov": {
     text: "He collected a goal and an assist in the first period of his NHL debut against Chicago on April 14, 2025.",
     url: "https://www.nhl.com/news/ivan-demidov-gets-standing-ovation-after-1st-nhl-point",
+    video: nhlHighlightVideo("6371493344112"),
   },
   "arber-xhekaj": {
     text: "He worked at Costco in Hamilton during the pandemic before signing with Montreal as an undrafted free agent.",
@@ -27,16 +37,17 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "jakub-dobes": {
     text: "In his NHL debut, he stopped all 34 Florida shots to become the fifth Canadiens goalie with a debut shutout.",
     url: "https://www.nhl.com/video/dobes-records-first-shutout-in-nhl-debut-6366512698112",
-    video: true,
+    video: nhlHighlightVideo("6366512698112"),
   },
   "jacob-fowler": {
-    text: "He stopped 31 shots against Pittsburgh for his first NHL shutout, in only his fourth start.",
+    text: "He stopped all 31 shots against Pittsburgh to earn his first NHL shutout on Dec. 20, 2025.",
     url: "https://www.nhl.com/news/pittsburgh-penguins-montreal-canadiens-game-recap-december-20-2025",
+    video: nhlHighlightVideo("6386777155112"),
   },
   "oliver-kapanen": {
     text: "He turned a Toronto turnover into a shorthanded goal, the first of his NHL career, on opening night in 2025.",
     url: "https://www.nhl.com/video/mtl-tor-kapanen-scores-shg-against-anthony-stolarz-6382396384112",
-    video: true,
+    video: nhlHighlightVideo("6382396384112"),
   },
   "macklin-celebrini": {
     text: "At 17, he became the youngest Hobey Baker Award winner while playing for Boston University in 2024.",
@@ -45,6 +56,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "igor-chernyshov": {
     text: "He scored his first NHL goal and added an assist in a 6–3 Sharks win at Vancouver on Dec. 27, 2025.",
     url: "https://www.nhl.com/news/san-jose-sharks-vancouver-canucks-game-recap-december-27-2025",
+    video: nhlHighlightVideo("6386995175112"),
   },
   "michael-misa": {
     text: "He put up 62 goals and 134 points in 65 games with Saginaw to win the OHL scoring title in 2024–25.",
@@ -53,7 +65,7 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "kiefer-sherwood": {
     text: "His first NHL hat trick accounted for all three Vancouver goals in a 3–1 win over Colorado in December 2024.",
     url: "https://www.nhl.com/video/col-van-sherwood-has-a-hat-trick-against-the-avalanche-6366099220112",
-    video: true,
+    video: nhlHighlightVideo("6366099220112"),
   },
   "will-smith": {
     text: "As a Boston College freshman, he scored four goals in the 2024 Hockey East final against Boston University.",
@@ -61,7 +73,8 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   },
   "ivar-stenberg": {
     text: "He had two assists and sealed Sweden’s 2026 World Juniors gold with an empty-net goal against Czechia.",
-    url: "https://www.iihf.com/en/events/2026/wm20/gamecenter/playbyplay/68826/29-swe-vs-cze",
+    url: "https://www.youtube.com/watch?v=q3fnKBVRwhM",
+    video: youtubeHighlightVideo("q3fnKBVRwhM"),
   },
   "luca-cagnoni": {
     text: "He scored 90 points with Portland in 2023–24, the first WHL defenceman to hit that mark in 30 years.",
@@ -74,6 +87,6 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "yaroslav-askarov": {
     text: "He dived across the crease to glove away Drake Batherson’s shot in Ottawa on Oct. 22, 2026.",
     url: "https://www.nhl.com/news/save-of-season-san-jose-sharks-yaroslav-askarov",
-    video: true,
+    video: nhlHighlightVideo("6407596347112"),
   },
 };

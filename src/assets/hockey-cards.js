@@ -165,8 +165,17 @@ function createHockeyCardReverse(card, set) {
     heading.textContent = "Career highlight";
     const text = document.createElement("p");
     text.textContent = highlight.text;
-    const link = hockeyCardLink(highlight.url, highlight.video ? "Watch highlight ↗" : "Read more ↗");
-    section.append(heading, text, link);
+    section.append(heading, text);
+    if (highlight.video) {
+      const watch = document.createElement("button");
+      watch.type = "button";
+      watch.textContent = "Watch highlight";
+      watch.dataset.cardsWatchHighlight = card.player;
+      watch.setAttribute("aria-haspopup", "dialog");
+      section.append(watch);
+    } else {
+      section.append(hockeyCardLink(highlight.url, "Read more ↗"));
+    }
     reverse.append(section);
   }
   const source = document.createElement("p");
@@ -204,6 +213,11 @@ export function initializeHockeyCards(chapter, audio) {
   const inspectorTitle = get("inspector-title");
   const inspectedCard = get("inspector-card");
   const flip = get("inspector-flip");
+  const highlightDialog = get("highlight-dialog");
+  const highlightTitle = get("highlight-title");
+  const highlightPlayer = get("highlight-player");
+  const highlightSource = get("highlight-source");
+  let highlightedFrom;
   let inspectedSleeve;
   const previous = dialog.querySelector('[data-cards-page="-1"]');
   const next = dialog.querySelector('[data-cards-page="1"]');
@@ -396,10 +410,34 @@ export function initializeHockeyCards(chapter, audio) {
   });
   flip.addEventListener("click", flipInspectedCard);
   inspectedCard.addEventListener("click", event => {
+    const watch = event.target.closest("[data-cards-watch-highlight]");
+    if (watch) {
+      if (highlightDialog.open) return;
+      const highlight = HOCKEY_FOIL_HIGHLIGHTS[watch.dataset.cardsWatchHighlight];
+      highlightedFrom = watch;
+      highlightTitle.textContent = inspectorTitle.textContent + " · Game highlight";
+      highlightSource.href = highlight.url;
+      const player = document.createElement("iframe");
+      player.title = highlightTitle.textContent;
+      player.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      player.allowFullscreen = true;
+      player.src = highlight.video;
+      highlightPlayer.replaceChildren(player);
+      highlightDialog.showModal();
+      return;
+    }
     if (!event.target.closest("a") && window.getSelection()?.isCollapsed !== false) flipInspectedCard();
+  });
+  get("highlight-close").addEventListener("click", () => highlightDialog.close());
+  highlightDialog.addEventListener("close", () => {
+    if (highlightDialog.open) return;
+    highlightPlayer.replaceChildren();
+    if (inspector.open && dialog.open) highlightedFrom?.focus({ preventScroll: true });
+    highlightedFrom = undefined;
   });
   get("inspector-close").addEventListener("click", () => inspector.close());
   inspector.addEventListener("close", () => {
+    if (highlightDialog.open) highlightDialog.close();
     if (dialog.open && inspectedSleeve?.isConnected) inspectedSleeve.focus({ preventScroll: true });
     inspectedSleeve = undefined;
   });
