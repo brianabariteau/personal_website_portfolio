@@ -143,15 +143,16 @@
               </header>
               <div class="project-fallback">
                 <ul>
-                  <li><a href="https://github.com/brianabariteau/MythoBattle">MythoBattle</a> — A Greek mythology battle game.</li>
-                  <li><a href="https://github.com/brianabariteau/personal_website_portfolio">Personal Portfolio</a> — This interactive library and book.</li>
+                  {% for project in garageProjects %}
+                  <li><a href="{{ project.href | escape }}">{{ project.title | escape }}</a></li>
+                  {% endfor %}
                 </ul>
               </div>
               <div class="project-race" data-project-race hidden>
                 <div class="race-window">
                   <div class="race-bar">
                     <span class="race-circuit-name">Circuit Gilles-Villeneuve · Montréal</span>
-                    <button class="race-position" type="button" data-race-order aria-label="Race order" aria-haspopup="dialog" disabled><span data-race-position>P6 / 22</span></button>
+                    <button class="race-position" type="button" data-race-order aria-label="Race order" aria-haspopup="dialog" disabled><span data-race-position></span></button>
                     <span class="race-lap" data-race-progress aria-live="polite">Lap 1 / 3</span>
                     <span class="race-speed" data-race-speed aria-hidden="true">0 km/h</span>
                     <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
@@ -178,7 +179,7 @@
                   </div>
                   <button class="race-pit-button" type="button" data-race-pit aria-keyshortcuts="P" aria-pressed="false" disabled>Pit lane</button>
                 </div>
-                <p class="race-help" id="race-help"><span data-race-hint>Race as Leclerc · Ferrari #16</span><span class="race-key-help"> · Arrow keys or WASD</span></p>
+                <p class="race-help" id="race-help"><span data-race-hint>Race as Leclerc · Ferrari #16</span><span class="race-key-help"> · Arrow keys or WASD to drive · Press <kbd>P</kbd> for pit lane</span></p>
                 <button type="button" class="race-near-garage" data-race-near-garage aria-haspopup="dialog" hidden></button>
                 <div class="race-panel" data-race-panel role="dialog" aria-labelledby="race-panel-title" hidden>
                   <div class="race-card">
@@ -188,18 +189,26 @@
                     </div>
                     <div class="race-project-index" data-race-project-index hidden>
                       {% for garage in raceGarages %}
-                      <button type="button" data-race-stop="{{ forloop.index0 }}" style="--garage-color: {{ garage.color }}">
-                        <span class="race-garage-team">{{ forloop.index }} · {{ garage.team | escape }}</span>{{ garage.title | escape }}
+                      {% if garage.project %}
+                      <button type="button" class="race-garage-slot" data-race-stop="{{ forloop.index0 }}" style="--garage-color: {{ garage.color }}">
+                        <span class="race-garage-team">{{ forloop.index }} · {{ garage.team | escape }}</span>{{ garage.project.title | escape }}
                       </button>
+                      {% else %}
+                      <div class="race-garage-slot" style="--garage-color: {{ garage.color }}">
+                        <span class="race-garage-team">{{ forloop.index }} · {{ garage.team | escape }}</span>No project
+                      </div>
+                      {% endif %}
                       {% endfor %}
                     </div>
                     {% for garage in raceGarages %}
-                    <div class="race-project" data-race-project="{{ forloop.index0 }}" data-title="{{ garage.title | escape }}" hidden>
+                    {% if garage.project %}
+                    <div class="race-project" data-race-project="{{ forloop.index0 }}" data-title="{{ garage.project.title | escape }}" hidden>
                       <p class="race-garage-team">Garage {{ forloop.index }} · {{ garage.team | escape }}</p>
-                      <p>{{ garage.description | escape }}</p>
-                      <a href="{{ garage.href | escape }}"{% if garage.external %} target="_blank" rel="noopener"{% endif %}>{{ garage.action | escape }}</a>
+                      <p>{{ garage.project.description | escape }}</p>
+                      <a href="{{ garage.project.href | escape }}" target="_blank" rel="noopener">View on GitHub</a>
                       <button type="button" data-race-garages>All garages</button>
                     </div>
+                    {% endif %}
                     {% endfor %}
                     <div data-race-results hidden>
                       <ol class="race-results" data-race-results-list></ol>

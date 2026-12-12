@@ -43,7 +43,8 @@ export function initializeProjectRace(race, sound) {
   const exitButton = race.querySelector("[data-race-exit]");
   const panelTitle = race.querySelector("#race-panel-title");
   const projectIndex = race.querySelector("[data-race-project-index]");
-  const projects = [...race.querySelectorAll("[data-race-project]")];
+  const projects = new Map([...race.querySelectorAll("[data-race-project]")]
+    .map(project => [Number(project.dataset.raceProject), project]));
   const pitButton = race.querySelector("[data-race-pit]");
   const nearGarage = race.querySelector("[data-race-near-garage]");
   const orderButton = race.querySelector("[data-race-order]");
@@ -158,17 +159,19 @@ export function initializeProjectRace(race, sound) {
         pitButton.removeAttribute("aria-haspopup");
       }
     }
-    const message = player.pit ? "Pit limiter · Open the project garages" :
-      pitting ? "Pit entry on the next approach" : player.finishedAt !== null ? "Race complete · Pit lane stays open" :
-      "Leclerc · Ferrari #16";
-    if (hint.textContent !== message) hint.textContent = message;
     const lapDistance = ((player.distance % circuit.length) + circuit.length) % circuit.length;
     const nearest = immersive && player.pit ?
       scenery.pit.garages.findIndex(distance => Math.abs(distance - lapDistance) < 6.8) : -1;
+    const project = projects.get(nearest);
+    let message = "Leclerc · Ferrari #16";
+    if (player.pit) message = nearest >= 0 && !project ? "Garage " + (nearest + 1) + " · No project" : "Pit limiter · Open the project garages";
+    else if (pitting) message = "Pit entry on the next approach";
+    else if (player.finishedAt !== null) message = "Race complete · Pit lane stays open";
+    if (hint.textContent !== message) hint.textContent = message;
     if (garageIndex !== nearest) {
       garageIndex = nearest;
-      nearGarage.hidden = nearest < 0;
-      if (nearest >= 0) nearGarage.textContent = "Garage " + (nearest + 1) + " · " + projects[nearest].dataset.title;
+      nearGarage.hidden = !project;
+      if (project) nearGarage.textContent = "Garage " + (nearest + 1) + " · " + project.dataset.title;
     }
     const leaders = order.slice(0, 3);
     if (place > 3) leaders.push(player);
@@ -382,11 +385,13 @@ export function initializeProjectRace(race, sound) {
 
   function openPanel(section, opener, index) {
     if (!active || !immersive || returning || (section !== "order" && !player.pit)) return;
+    const selectedProject = projects.get(index);
+    if (section === "project" && !selectedProject) return;
     if (panel.hidden) returnFocus = opener;
     pause();
     projectIndex.hidden = section !== "garages";
     results.hidden = section !== "order";
-    for (const [position, project] of projects.entries()) project.hidden = position !== index;
+    for (const project of projects.values()) project.hidden = project !== selectedProject;
     if (section === "order") {
       const order = field.order();
       panelTitle.textContent = player.finishedAt === null ? "Race order" : "Race results";
@@ -395,7 +400,7 @@ export function initializeProjectRace(race, sound) {
     } else if (section === "garages") {
       panelTitle.textContent = "Pit lane garages";
     } else {
-      panelTitle.textContent = projects[index].dataset.title;
+      panelTitle.textContent = selectedProject.dataset.title;
       sound.projectOpened();
     }
     setPanelOpen(true);
@@ -429,7 +434,7 @@ export function initializeProjectRace(race, sound) {
     }
     if (!panel.hidden) return;
     const key = event.key.toLowerCase();
-    if (key === "enter" && event.target === track && garageIndex >= 0) {
+    if (key === "enter" && event.target === track && !nearGarage.hidden) {
       event.preventDefault();
       openPanel("project", track, garageIndex);
       return;
@@ -485,7 +490,7 @@ export function initializeProjectRace(race, sound) {
   });
   pitButton.addEventListener("click", usePit);
   nearGarage.addEventListener("click", () => {
-    if (garageIndex >= 0) openPanel("project", nearGarage, garageIndex);
+    openPanel("project", nearGarage, garageIndex);
   });
   orderButton.addEventListener("click", () => openPanel("order", orderButton));
   restart.addEventListener("click", () => {

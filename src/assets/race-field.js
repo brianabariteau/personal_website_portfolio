@@ -23,7 +23,7 @@ export const RACE_TEAMS = [
 
 const driversByCode = new Map(RACE_TEAMS.flatMap(team => team.drivers.map(([code, number, name]) =>
   [code, { code, number, name, team }])));
-const startingOrder = [
+const paceOrder = [
   "ANT", "VER", "NOR", "RUS", "PIA", "LEC", "HAM", "HAD", "SAI", "ALO", "GAS",
   "ALB", "BEA", "LAW", "HUL", "BOR", "LIN", "COL", "STR", "CAM", "PER", "BOT",
 ];
@@ -41,17 +41,12 @@ export function raceCarPose(route, distance, lane = 0) {
   };
 }
 
-export function createRaceField(circuit, start, pit) {
+export function createRaceField(circuit, start, pit, random = Math.random) {
   const finish = start + circuit.length * RACE_LAPS;
-  const cars = startingOrder.map((code, index) => {
-    const distance = start - 10 - Math.floor(index / 2) * GRID_ROW - index % 2 * 4;
-    const lane = index % 2 ? GRID_LANE : -GRID_LANE;
-    return {
-      ...driversByCode.get(code), distance, lane, gridDistance: distance, gridLane: lane,
-      speed: 0, finishedAt: null, pit: false,
-      pace: .91 - index * .0035 + Math.sin(index * 7.127) * .028,
-    };
-  });
+  const cars = paceOrder.map((code, index) => ({
+    ...driversByCode.get(code),
+    pace: .91 - index * .0035 + Math.sin(index * 7.127) * .028,
+  }));
   const player = cars.find(car => car.code === "LEC");
   let elapsed = 0;
   let pitRequested = false;
@@ -59,9 +54,13 @@ export function createRaceField(circuit, start, pit) {
   function reset() {
     elapsed = 0;
     pitRequested = false;
-    for (const car of cars) {
-      car.distance = car.gridDistance;
-      car.lane = car.gridLane;
+    for (let slot = cars.length - 1; slot > 0; slot--) {
+      const pick = Math.floor(random() * (slot + 1));
+      [cars[slot], cars[pick]] = [cars[pick], cars[slot]];
+    }
+    for (const [slot, car] of cars.entries()) {
+      car.gridDistance = car.distance = start - 10 - Math.floor(slot / 2) * GRID_ROW - slot % 2 * 4;
+      car.gridLane = car.lane = slot % 2 ? GRID_LANE : -GRID_LANE;
       car.speed = 0;
       car.finishedAt = null;
       car.pit = false;
@@ -143,6 +142,7 @@ export function createRaceField(circuit, start, pit) {
     }
   }
 
+  reset();
   return {
     cars, player, reset, advance,
     get pitRequested() { return pitRequested; },

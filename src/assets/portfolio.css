@@ -1423,10 +1423,18 @@ button.chapter-location {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: .42rem;
 }
-.project-race .race-project-index button {
+.race-project-index > .race-garage-slot {
   padding: .45rem .6rem;
   border-inline-start: .27rem solid var(--garage-color);
   text-align: left;
+}
+.race-project-index > div.race-garage-slot {
+  border-block: 1px solid #b49d75;
+  border-inline-end: 1px solid #b49d75;
+  border-radius: 3px;
+  background: #eee0bc;
+  color: #62523b;
+  font: 600 clamp(.69rem, 1.65vw, .88rem)/1.1 var(--sans);
 }
 .race-garage-team {
   display: block;
@@ -1615,6 +1623,13 @@ button.chapter-location {
   font-size: clamp(.68rem, 1.6vh, .9rem);
   pointer-events: none;
 }
+.race-key-help kbd {
+  padding: 0 .22em;
+  border: 1px solid #bba67e;
+  border-radius: .2em;
+  color: #ffe0a0;
+  font: inherit;
+}
 .race-immersive .race-near-garage {
   position: absolute;
   z-index: 2;
@@ -1688,7 +1703,7 @@ button.chapter-location {
   .race-immersive .race-driving button[aria-label] { min-width: 2.12rem; }
 }
 
-@media (pointer: coarse), (max-height: 415px) {
+@media (pointer: coarse) {
   .race-key-help { display: none; }
 }
 
