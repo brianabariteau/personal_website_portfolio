@@ -144,7 +144,7 @@
               <div class="project-fallback">
                 <ul>
                   {% for project in garageProjects %}
-                  <li><a href="{{ project.href | escape }}">{{ project.title | escape }}</a></li>
+                  <li>{% if project.href %}<a href="{{ project.href | escape }}">{{ project.title | escape }}</a>{% else %}{{ project.title | escape }}{% endif %}</li>
                   {% endfor %}
                 </ul>
               </div>
@@ -205,7 +205,9 @@
                     <div class="race-project" data-race-project="{{ forloop.index0 }}" data-title="{{ garage.project.title | escape }}" hidden>
                       <p class="race-garage-team">Garage {{ forloop.index }} · {{ garage.team | escape }}</p>
                       <p>{{ garage.project.description | escape }}</p>
+                      {% if garage.project.href %}
                       <a href="{{ garage.project.href | escape }}" target="_blank" rel="noopener">View on GitHub</a>
+                      {% endif %}
                       <button type="button" data-race-garages>All garages</button>
                     </div>
                     {% endif %}
