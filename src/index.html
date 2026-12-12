@@ -371,17 +371,24 @@
           </div>
           <div class="skate-trick-pickers">
             <div class="skate-buttons">
-              <select data-skate-choice="jump" aria-label="Jump type"></select>
+              <button class="skate-choice" type="button" data-skate-choice="jump" aria-haspopup="dialog"></button>
               <button type="button" data-skate-trick="jump" aria-keyshortcuts="Space">Jump</button>
             </div>
             <div class="skate-buttons">
-              <select data-skate-choice="spin" aria-label="Spin type"></select>
+              <button class="skate-choice" type="button" data-skate-choice="spin" aria-haspopup="dialog"></button>
               <button type="button" data-skate-trick="spin" aria-keyshortcuts="X">Spin</button>
             </div>
           </div>
           <p id="skate-keys">Arrows/WASD skate · B backward · Skate and turn to cross over · X spin · Space jump · E coach</p>
         </div>
       </div>
+    </dialog>
+    <dialog class="skate-move-picker" data-skate-move-picker aria-labelledby="skate-move-title">
+      <header>
+        <h2 id="skate-move-title" tabindex="-1"></h2>
+        <button type="button" data-skate-picker-close aria-label="Close trick picker">×</button>
+      </header>
+      <div class="skate-move-options" data-skate-move-options></div>
     </dialog>
     <dialog class="skate-clipboard" data-skate-clipboard aria-labelledby="skate-clipboard-title">
       <header>

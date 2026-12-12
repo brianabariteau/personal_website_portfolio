@@ -8,6 +8,7 @@ export function initializeSkatingExperience(chapter, audio) {
   const preview = entry.querySelector("canvas");
   const source = chapter.querySelector("[data-skate-experience]");
   const dialog = document.querySelector("[data-skate-dialog]");
+  const movePicker = document.querySelector("[data-skate-move-picker]");
   const clipboard = document.querySelector("[data-skate-clipboard]");
   const canvas = dialog.querySelector("canvas");
   const ctx = canvas.getContext("2d");
@@ -20,19 +21,21 @@ export function initializeSkatingExperience(chapter, audio) {
   const hint = dialog.querySelector("[data-skate-hint]");
   const trickStatus = dialog.querySelector("[data-skate-trick-status]");
   const backward = dialog.querySelector("[data-skate-backward]");
-  const pickers = new Map(Array.from(dialog.querySelectorAll("[data-skate-choice]"), select => [
-    select.dataset.skateChoice, select,
+  const moveTitle = movePicker.querySelector("h2");
+  const moveOptions = movePicker.querySelector("[data-skate-move-options]");
+  const choiceLabels = { jump: "Jump type", spin: "Spin type" };
+  const pickers = new Map(Array.from(dialog.querySelectorAll("[data-skate-choice]"), button => [
+    button.dataset.skateChoice, button,
   ]));
-  for (const [kind, select] of pickers) {
-    select.append(...SKATE_TRICKS[kind].map(trick => new Option(trick.name, trick.id)));
-  }
+  const selectedMoves = new Map();
+  for (const kind of pickers.keys()) chooseMove(kind, SKATE_TRICKS[kind][0]);
   const title = clipboard.querySelector("h2");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const directions = {
     ArrowUp: "up", w: "up", ArrowDown: "down", s: "down",
     ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right",
   };
-  const keys = new Set();
+  const keys = new Map();
   const touches = new Map();
   let game;
   let frame;
@@ -49,9 +52,17 @@ export function initializeSkatingExperience(chapter, audio) {
 
   function clearInput() {
     keys.clear();
+    const heldPointers = Array.from(touches);
     touches.clear();
+    for (const [id, { button }] of heldPointers) {
+      if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+    }
     previousTime = undefined;
     audio?.pauseSkating();
+  }
+
+  function canSkate() {
+    return dialog.open && !movePicker.open && !clipboard.open && !document.hidden && document.hasFocus();
   }
 
   function resizeSkateCanvas() {
@@ -64,8 +75,9 @@ export function initializeSkatingExperience(chapter, audio) {
 
   function render(time) {
     if (!dialog.open) return;
-    if (previousTime !== undefined && !clipboard.open && !document.hidden && document.hasFocus()) {
-      const held = new Set([...Array.from(keys, key => directions[key]), ...touches.values()]);
+    const skating = canSkate();
+    if (skating && previousTime !== undefined) {
+      const held = new Set([...keys.values(), ...Array.from(touches.values(), touch => touch.direction)]);
       const steer = Number(held.has("right")) - Number(held.has("left"));
       const glide = Number(held.has("up")) - Number(held.has("down"));
       game.tick(Math.min(.035, (time - previousTime) / 1000), steer, glide);
@@ -74,7 +86,8 @@ export function initializeSkatingExperience(chapter, audio) {
       const speed = trickStage === "air" ? 0 : Math.hypot(skater.vx, skater.vz) / 8.4;
       audio?.updateSkating(speed, Math.abs(skater.lean), trick?.kind === "spin" && trickStage === "hold");
     }
-    previousTime = time;
+    if (!skating && previousTime !== undefined) clearInput();
+    if (skating) previousTime = time;
     marker = paintSkatingRink(ctx, game.session, !motion.matches);
     const head = marker.coachHead;
     const visible = head && head.x > -20 && head.x < canvas.width + 20 && head.y > 0 && head.y < canvas.height;
@@ -100,7 +113,7 @@ export function initializeSkatingExperience(chapter, audio) {
   }
 
   function openRink() {
-    if (!active || dialog.open || clipboard.open) return;
+    if (!active || dialog.open || clipboard.open || movePicker.open) return;
     const bounds = preview.getBoundingClientRect();
     game = createSkatingSession(height => audio?.skateLanding(height));
     clearInput();
@@ -158,8 +171,51 @@ export function initializeSkatingExperience(chapter, audio) {
   });
   new ResizeObserver(resizeSkateCanvas).observe(canvas);
 
+  function chooseMove(kind, move) {
+    selectedMoves.set(kind, move);
+    const trigger = pickers.get(kind);
+    trigger.textContent = move.name;
+    trigger.setAttribute("aria-label", `${choiceLabels[kind]} · ${move.name}`);
+  }
+
+  function showMovePicker(kind) {
+    if (!canSkate()) return;
+    clearInput();
+    moveTitle.textContent = choiceLabels[kind];
+    const selected = selectedMoves.get(kind);
+    const buttons = SKATE_TRICKS[kind].map(move => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.textContent = move.name;
+      option.setAttribute("aria-pressed", String(move === selected));
+      option.addEventListener("click", () => {
+        chooseMove(kind, move);
+        movePicker.close();
+      });
+      return option;
+    });
+    moveOptions.replaceChildren(...buttons);
+    movePicker.showModal();
+    buttons.find(option => option.getAttribute("aria-pressed") === "true")?.focus();
+  }
+
+  for (const [kind, button] of pickers) button.addEventListener("click", () => showMovePicker(kind));
+  movePicker.querySelector("[data-skate-picker-close]").addEventListener("click", () => movePicker.close());
+  movePicker.addEventListener("close", () => {
+    clearInput();
+    if (active && dialog.open && !clipboard.open) canvas.focus({ preventScroll: true });
+  });
+  moveOptions.addEventListener("keydown", event => {
+    const direction = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!direction) return;
+    const options = Array.from(moveOptions.children);
+    const current = options.indexOf(document.activeElement);
+    event.preventDefault();
+    options[(current + direction + options.length) % options.length].focus();
+  });
+
   function attemptTrick(kind) {
-    if (game.startTrick(kind, pickers.get(kind).value)) {
+    if (game.startTrick(kind, selectedMoves.get(kind).id)) {
       trickStatus.textContent = game.session.trick.profile.name;
       trickStatus.hidden = false;
     }
@@ -171,34 +227,42 @@ export function initializeSkatingExperience(chapter, audio) {
   }
 
   const actions = { " ": () => attemptTrick("jump"), x: () => attemptTrick("spin"), e: talkToCoach, b: toggleBackward };
+  const inputKey = event => event.code || event.key.toLowerCase();
   dialog.addEventListener("keydown", event => {
-    if (clipboard.open || event.ctrlKey || event.altKey || event.metaKey || event.target.closest("select")) return;
+    if (!canSkate() || event.ctrlKey || event.altKey || event.metaKey) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (directions[key]) {
       event.preventDefault();
-      keys.add(key);
+      if (!event.repeat) keys.set(inputKey(event), directions[key]);
     } else if (actions[key] && !(key === " " && event.target.closest("button"))) {
       event.preventDefault();
       if (!event.repeat) actions[key]();
     }
   });
-  window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+  window.addEventListener("keyup", event => keys.delete(inputKey(event)), { capture: true });
+  dialog.addEventListener("focusout", event => {
+    if (!(event.relatedTarget instanceof Node) || !dialog.contains(event.relatedTarget)) clearInput();
+  });
   window.addEventListener("blur", clearInput);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clearInput();
   });
   for (const button of dialog.querySelectorAll("[data-skate-direction]")) {
     button.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || !canSkate()) return;
       event.preventDefault();
       canvas.focus({ preventScroll: true });
       button.setPointerCapture(event.pointerId);
-      touches.set(event.pointerId, button.dataset.skateDirection);
+      touches.set(event.pointerId, { button, direction: button.dataset.skateDirection });
     });
-    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      button.addEventListener(event, input => touches.delete(input.pointerId));
-    }
+    button.addEventListener("lostpointercapture", event => touches.delete(event.pointerId));
   }
+  for (const event of ["pointerup", "pointercancel"]) {
+    window.addEventListener(event, input => touches.delete(input.pointerId), { capture: true });
+  }
+  window.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && !(event.buttons & 1)) touches.delete(event.pointerId);
+  }, { capture: true });
   for (const button of dialog.querySelectorAll("[data-skate-trick]")) {
     button.addEventListener("click", () => {
       attemptTrick(button.dataset.skateTrick);
@@ -224,6 +288,7 @@ export function initializeSkatingExperience(chapter, audio) {
     setActive(showing) {
       active = showing;
       if (showing) return;
+      if (movePicker.open) movePicker.close();
       if (clipboard.open) clipboard.close();
       if (dialog.open) dialog.close();
     },

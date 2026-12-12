@@ -896,7 +896,8 @@ button.chapter-location {
 .skate-controls p { margin-inline-start: auto; color: #d8e2df; }
 .skate-buttons { display: flex; align-items: center; gap: .3rem; }
 .skate-trick-pickers { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .65rem; }
-.skate-dialog :is(button, select) {
+.skate-dialog button,
+.skate-move-picker button {
   min-width: 36px;
   min-height: 36px;
   padding: .25rem .6rem;
@@ -907,15 +908,42 @@ button.chapter-location {
   font: inherit;
   cursor: pointer;
 }
-.skate-dialog button:hover { background: #3b5961; }
+.skate-dialog button:hover,
+.skate-move-picker button:hover { background: #3b5961; }
 .skate-dialog [data-skate-backward][aria-pressed="true"] {
   border-color: #dcb87e;
   color: #30251d;
   background: #edd098;
 }
 .skate-dialog button:disabled { opacity: .58; cursor: default; }
-.skate-dialog select { width: clamp(6.2rem, 12vw, 9rem); color-scheme: dark; }
-.skate-dialog :is(button, select, canvas):focus-visible { outline: 2px solid #ffd18a; outline-offset: -2px; }
+.skate-dialog .skate-choice {
+  position: relative;
+  width: clamp(6.2rem, 12vw, 9rem);
+  padding-inline-end: 1.25rem;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skate-choice::after { content: "▾"; position: absolute; inset-inline-end: .4rem; }
+.skate-dialog :is(button, canvas):focus-visible,
+.skate-move-picker button:focus-visible { outline: 2px solid #ffd18a; outline-offset: -2px; }
+.skate-move-picker {
+  width: min(22rem, calc(100% - 1.2rem));
+  max-height: 86dvh;
+  padding: .75rem;
+  border: 1px solid #b99c74;
+  border-radius: 6px;
+  background: #20333f;
+  color: #fbf1df;
+  font: .9rem/1.3 var(--sans);
+}
+.skate-move-picker::backdrop { background: #101922a8; }
+.skate-move-picker header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.skate-move-picker h2 { margin: 0; font: 400 1.65rem/1.1 var(--serif); }
+.skate-move-options { display: grid; gap: .32rem; margin-top: .55rem; }
+.skate-move-options button { text-align: start; }
+.skate-move-options button[aria-pressed="true"] { border-color: #dcc397; color: #241f1a; background: #edd098; }
 .skate-arena { position: relative; min-height: 0; overflow: hidden; }
 .skate-arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
 [data-skate-direction] { touch-action: none; }
@@ -995,7 +1023,8 @@ button.chapter-location {
 @media (max-width: 640px) {
   .skate-controls { justify-content: center; gap: .3rem .6rem; }
   .skate-controls p { flex-basis: 100%; margin-inline-start: 0; text-align: center; font-size: .71rem; }
-  .skate-dialog :is(button, select) { min-width: 32px; min-height: 32px; padding-inline: .45rem; }
+  .skate-dialog button { min-width: 32px; min-height: 32px; padding-inline: .45rem; }
+  .skate-dialog .skate-choice { padding-inline-end: 1.15rem; }
   .skate-hud { font-size: .79rem; }
 }
 .hockey-hud, :is(.hockey-control-bar, .soccer-control-bar) {
