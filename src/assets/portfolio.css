@@ -1982,9 +1982,16 @@ button.chapter-location {
   border-color: #e7ce9e;
   box-shadow: inset 0 -2px #e7ce9e;
 }
-.cards-odds { color: #f4dec0; font-size: .77rem; }
-.cards-odds summary { cursor: pointer; }
-.cards-odds p { margin: .32rem 0 0; max-width: 42ch; }
+.cards-odds, .cards-photo-credits { color: #f4dec0; font-size: .77rem; }
+:is(.cards-odds, .cards-photo-credits) summary { cursor: pointer; }
+:is(.cards-odds, .cards-photo-credits) p { margin: .32rem 0 0; max-width: 42ch; }
+.cards-photo-credits[open] { flex-basis: 100%; }
+.cards-photo-credits ul {
+  max-height: 10rem;
+  overflow: auto;
+  margin: .35rem 0 0;
+  padding-inline-start: 1rem;
+}
 .cards-panel-header {
   flex-wrap: wrap;
   margin-bottom: .7rem;
@@ -2169,14 +2176,31 @@ button.chapter-location {
   background: radial-gradient(ellipse at top, var(--club-metal), var(--club-dark));
 }
 .cards-card-art img {
-  position: absolute;
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cards-art-atlas img {
+  position: absolute;
   top: calc(var(--art-row) * -100%);
   left: calc(var(--art-column) * -100%);
-  height: calc(var(--art-grid) * 100%);
-  width: calc(var(--art-grid) * 100%);
+  height: 300%;
+  width: 300%;
   max-width: none;
 }
+.cards-art-missing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .2em;
+  min-width: 85%;
+  color: #fff0d7;
+  text-align: center;
+}
+.cards-art-missing strong { font: 400 clamp(.9rem, 30cqw, 2.5rem)/1 var(--serif); }
+.cards-art-missing :is(span, a) { font-size: clamp(.46rem, 7.2cqw, .7rem); }
+.cards-art-missing a:focus-visible { outline-offset: 2px; }
 .cards-card-details { display: grid; gap: .17em; }
 .cards-card-details strong { font: 400 clamp(.65rem, 13.4cqw, 1.24rem)/1 var(--serif); }
 .cards-card-details span { font: 600 clamp(.44rem, 7.6cqw, .68rem)/1.08 var(--sans); }
@@ -2235,7 +2259,7 @@ button.chapter-location {
   background: #233b33;
   font: inherit;
 }
-.cards-series select:focus-visible, .cards-odds summary:focus-visible {
+.cards-series select:focus-visible, :is(.cards-odds, .cards-photo-credits) summary:focus-visible {
   outline: 2px solid #ffe0a0;
   outline-offset: 2px;
 }

@@ -80,8 +80,8 @@ const HOCKEY_CARD_ROSTERS = [
 ];
 
 export const HOCKEY_CARD_SETS = HOCKEY_CARD_ROSTERS.map(({ id, city, team, code, players, illustrations }) => {
-  const roster = players.map(([name, position, young], artIndex) => ({
-    name, position: CARD_POSITIONS[position], young, artIndex,
+  const roster = players.map(([name, position, young]) => ({
+    name, position: CARD_POSITIONS[position], young,
     slug: name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-"),
   }));
   const members = {
@@ -92,11 +92,11 @@ export const HOCKEY_CARD_SETS = HOCKEY_CARD_ROSTERS.map(({ id, city, team, code,
   };
   const series = Object.fromEntries(SERIES_KEYS.map(key => [key, members[key].map((player, index) => ({
     id: key + "-" + player.slug,
+    player: player.slug,
     name: player.name,
     position: player.position,
     number: [code, HOCKEY_CARD_SERIES[key].prefix, String(index + 1).padStart(2, "0")].filter(Boolean).join("-"),
     series: key,
-    artIndex: key === "illustrated" ? index : player.artIndex,
     index,
   }))]));
   const cards = Object.values(series).flat();

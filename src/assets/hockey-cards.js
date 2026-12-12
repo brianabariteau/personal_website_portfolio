@@ -1,18 +1,18 @@
 import { createHockeyCardCollection, HOCKEY_CARD_SERIES } from "./hockey-card-sets.js";
+import { HOCKEY_CARD_PHOTOS } from "./hockey-card-photos.js";
 
 const CARDS_PER_PAGE = 6;
 const PACK_SLIDE_DELAY = 100;
 const PACK_SLIDE_STAGGER = 65;
 
-const CARD_ARTWORK = {
-  canadiens: {
-    base: new URL("./canadiens-card-portraits.webp", import.meta.url).href,
-    illustrated: new URL("./canadiens-card-illustrations.webp", import.meta.url).href,
-  },
-  sharks: {
-    base: new URL("./sharks-card-portraits.webp", import.meta.url).href,
-    illustrated: new URL("./sharks-card-illustrations.webp", import.meta.url).href,
-  },
+const FOIL_ARTWORK = {
+  canadiens: new URL("./canadiens-card-illustrations-v2.webp", import.meta.url).href,
+  sharks: new URL("./sharks-card-illustrations-v2.webp", import.meta.url).href,
+};
+const NHL_PHOTO_PROFILES = {
+  "adam-engstrom": "https://www.nhl.com/canadiens/player/adam-engstrom-8483686/stats",
+  "jacob-fowler": "https://www.nhl.com/canadiens/player/jacob-fowler-8484170/stats",
+  "nolan-allan": "https://www.nhl.com/sharks/player/nolan-allan-8482700/stats",
 };
 
 function createHockeyCardFace(card, set) {
@@ -31,17 +31,38 @@ function createHockeyCardFace(card, set) {
 
   const art = document.createElement("div");
   art.className = "cards-card-art";
-  art.setAttribute("aria-hidden", "true");
   const illustrated = card.series === "illustrated";
-  const grid = illustrated ? 3 : 5;
-  art.style.setProperty("--art-grid", grid);
-  art.style.setProperty("--art-column", card.artIndex % grid);
-  art.style.setProperty("--art-row", Math.floor(card.artIndex / grid));
-  const portrait = document.createElement("img");
-  portrait.src = CARD_ARTWORK[set.id][illustrated ? "illustrated" : "base"];
-  portrait.alt = "";
-  portrait.draggable = false;
-  art.append(portrait);
+  const photo = HOCKEY_CARD_PHOTOS[card.player];
+  if (illustrated || photo) {
+    art.setAttribute("aria-hidden", "true");
+    const portrait = document.createElement("img");
+    portrait.src = illustrated ? FOIL_ARTWORK[set.id] : photo.url;
+    portrait.alt = "";
+    portrait.draggable = false;
+    if (illustrated) {
+      art.classList.add("cards-art-atlas");
+      art.style.setProperty("--art-column", card.index % 3);
+      art.style.setProperty("--art-row", Math.floor(card.index / 3));
+    }
+    art.append(portrait);
+  } else {
+    art.classList.add("cards-art-missing");
+    const initials = document.createElement("strong");
+    initials.setAttribute("aria-hidden", "true");
+    initials.textContent = card.name.split(" ").map(word => word[0]).join("");
+    const profile = NHL_PHOTO_PROFILES[card.player];
+    const label = document.createElement(profile ? "a" : "span");
+    label.textContent = "Photo unavailable";
+    if (profile) {
+      label.href = profile;
+      label.target = "_blank";
+      label.rel = "noopener";
+      label.draggable = false;
+      label.textContent = "NHL profile ↗";
+      label.setAttribute("aria-label", card.name + " NHL profile");
+    }
+    art.append(initials, label);
+  }
 
   const details = document.createElement("div");
   details.className = "cards-card-details";
@@ -78,6 +99,7 @@ export function initializeHockeyCards(chapter, audio) {
   const wrapperTeam = get("wrapper-team");
   const teamButtons = [...dialog.querySelectorAll("[data-cards-set]")];
   const odds = get("odds");
+  const photoCredits = get("photo-credits");
   const previous = dialog.querySelector('[data-cards-page="-1"]');
   const next = dialog.querySelector('[data-cards-page="1"]');
   const storageKey = "portfolio-hockey-cards-v2";
@@ -229,6 +251,23 @@ export function initializeHockeyCards(chapter, audio) {
     wrapperCity.textContent = set.city;
     wrapperTeam.textContent = set.team;
     for (const button of teamButtons) button.setAttribute("aria-pressed", String(button.dataset.cardsSet === set.id));
+    photoCredits.replaceChildren(...set.series.base.flatMap(card => {
+      const photo = HOCKEY_CARD_PHOTOS[card.player];
+      if (!photo) return [];
+      const credit = document.createElement("li");
+      const source = document.createElement("a");
+      source.href = photo.source;
+      source.textContent = card.name;
+      source.target = "_blank";
+      source.rel = "noopener";
+      const license = document.createElement("a");
+      license.href = photo.licenseUrl;
+      license.textContent = photo.license;
+      license.target = "_blank";
+      license.rel = "noopener";
+      credit.append(source, " by " + photo.author + " · ", license);
+      return [credit];
+    }));
     updatePack();
     updateBinder();
   }
