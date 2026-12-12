@@ -505,7 +505,10 @@
     <dialog class="cards-dialog" data-cards-dialog aria-labelledby="cards-title">
       <header class="cards-desk-header">
         <h2 id="cards-title">The card collection</h2>
-        <button type="button" data-cards-close autofocus>Back to book</button>
+        <div class="cards-desk-actions">
+          <button type="button" data-sound-toggle aria-label="Sound" hidden>Sound on</button>
+          <button type="button" data-cards-close autofocus>Back to book</button>
+        </div>
       </header>
       <div class="cards-desk">
         <section class="cards-tray" aria-labelledby="cards-pack-title">

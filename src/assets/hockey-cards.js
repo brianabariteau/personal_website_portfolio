@@ -15,6 +15,8 @@ const HOCKEY_CARD_SET = [
 
 const CARDS_PER_PACK = 3;
 const CARDS_PER_PAGE = 6;
+const PACK_SLIDE_DELAY = 100;
+const PACK_SLIDE_STAGGER = 65;
 const SKATER_PALETTES = [
   ["#8e382e", "#e04c40", "#182f49", "#ebd1a6"],
   ["#155755", "#3b9b90", "#183037", "#e7dbc3"],
@@ -197,7 +199,7 @@ function createHockeyCardFace(id) {
   return face;
 }
 
-export function initializeHockeyCards(chapter) {
+export function initializeHockeyCards(chapter, audio) {
   const entry = chapter?.querySelector("[data-cards-enter]");
   const dialog = document.querySelector("[data-cards-dialog]");
   if (!entry || !dialog) return;
@@ -374,7 +376,10 @@ export function initializeHockeyCards(chapter) {
   function openPack(direction) {
     if (!dialog.open || !collection.openPack()) return;
     save();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    audio?.tearCardFoil(true);
+    audio?.shuffleCards(state.pack.length, reducedMotion ? 45 : PACK_SLIDE_DELAY, PACK_SLIDE_STAGGER);
+    if (reducedMotion) {
       finishOpening();
       return;
     }
@@ -403,7 +408,7 @@ export function initializeHockeyCards(chapter) {
         { transform: `translate(${center}px, ${start - 38}px) scale(${scale})`, clipPath: "inset(0 0 56% 0)", opacity: 1, offset: .36 },
         { transform: `translate(${center * .55}px, -24px) scale(.94)`, clipPath: "inset(0)", offset: .68 },
         { transform: "none", clipPath: "inset(0)" },
-      ], { delay: 100 + index * 65, duration: 560, easing: "ease-in-out", fill: "both" });
+      ], { delay: PACK_SLIDE_DELAY + index * PACK_SLIDE_STAGGER, duration: 560, easing: "ease-in-out", fill: "both" });
     });
     const animations = [strip, foil, ...cards];
     openingAnimations = animations;
@@ -416,6 +421,7 @@ export function initializeHockeyCards(chapter) {
 
   function fileCard(index, id, keepFocus) {
     if (!collection.file(index, id)) return;
+    audio?.sleeveCard();
     save();
     binderPage = Math.floor(id / CARDS_PER_PAGE);
     updateBinder();
@@ -439,6 +445,7 @@ export function initializeHockeyCards(chapter) {
     dragged = undefined;
     cardTap = undefined;
     cancelOpening();
+    audio?.pauseCards();
     if (active) entry.focus({ preventScroll: true });
   });
 
@@ -450,6 +457,7 @@ export function initializeHockeyCards(chapter) {
     tear = {
       id: event.pointerId, x: event.clientX, direction,
       distance: Math.max(width * .45, Math.abs(edge - event.clientX) - 6),
+      nextCrackle: .12,
     };
     seal.setPointerCapture(event.pointerId);
   });
@@ -457,7 +465,13 @@ export function initializeHockeyCards(chapter) {
     return Math.max(0, Math.min(1, (event.clientX - tear.x) * tear.direction / tear.distance));
   }
   seal.addEventListener("pointermove", event => {
-    if (event.pointerId === tear?.id) showTear(tearProgress(event), tear.direction);
+    if (event.pointerId !== tear?.id) return;
+    const amount = tearProgress(event);
+    showTear(amount, tear.direction);
+    if (amount >= tear.nextCrackle && amount < 1) {
+      audio?.tearCardFoil();
+      tear.nextCrackle = amount + .23;
+    }
   });
   seal.addEventListener("pointerup", event => {
     if (event.pointerId !== tear?.id) return;
@@ -477,6 +491,7 @@ export function initializeHockeyCards(chapter) {
 
   function revealCard(index) {
     if (openingAnimations || !collection.reveal(index)) return;
+    audio?.flipCard();
     save();
     const { id } = state.pack[index];
     binderPage = Math.floor(id / CARDS_PER_PAGE);

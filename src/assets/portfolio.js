@@ -30,7 +30,7 @@ const projectRace = initializeProjectRace(portfolio.querySelector("[data-project
 const hockeySkills = initializeHockeySkills(portfolio.querySelector('[data-book-page="skills"]'), siteAudio);
 const soccerEducation = initializeSoccerEducation(portfolio.querySelector('[data-book-page="education"]'), siteAudio);
 const skatingExperience = initializeSkatingExperience(portfolio.querySelector('[data-book-page="experience"]'), siteAudio);
-const hockeyCards = initializeHockeyCards(portfolio.querySelector('[data-book-page="interests"]'));
+const hockeyCards = initializeHockeyCards(portfolio.querySelector('[data-book-page="interests"]'), siteAudio);
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
 const introduction = pages[0];

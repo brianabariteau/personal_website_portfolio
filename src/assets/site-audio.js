@@ -20,6 +20,7 @@ export function initializeSiteAudio() {
   let hockey;
   let soccer;
   let skating;
+  let cards;
   let hornWave;
   const samples = new Map();
 
@@ -277,12 +278,12 @@ export function initializeSiteAudio() {
     hockey = undefined;
   }
 
-  function stopScene(scene) {
+  function stopScene(scene, fade = .018, tail = .095) {
     if (!scene) return;
     const now = context.currentTime;
-    scene.bus.gain.setTargetAtTime(0, now, .018);
-    for (const source of scene.sources) source.stop(now + .095);
-    setTimeout(() => scene.bus.disconnect(), 125);
+    scene.bus.gain.setTargetAtTime(0, now, fade);
+    for (const source of scene.sources) source.stop(now + tail);
+    setTimeout(() => scene.bus.disconnect(), (tail + .03) * 1000);
   }
 
   function puckImpact(event, now) {
@@ -480,6 +481,58 @@ export function initializeSiteAudio() {
     skating = undefined;
   }
 
+  function cardRustle(at, { frequency, end = frequency, length, level, attack = .004 }) {
+    cards ??= { bus: gain(1), sources: new Set() };
+    const envelope = gain(0, cards.bus);
+    const texture = filter("bandpass", frequency, .76, envelope);
+    texture.frequency.setValueAtTime(frequency, at);
+    texture.frequency.exponentialRampToValueAtTime(end, at + length);
+    envelope.gain.setValueAtTime(.0001, at);
+    envelope.gain.linearRampToValueAtTime(level, at + attack);
+    envelope.gain.exponentialRampToValueAtTime(level * .23, at + length * .64);
+    envelope.gain.exponentialRampToValueAtTime(.0001, at + length);
+    playSceneSource(cards, player(noiseBuffer(), texture), at, length + .005, [texture, envelope]);
+  }
+
+  function tearCardFoil(release = false) {
+    if (!context || !enabled) return;
+    const now = context.currentTime;
+    cardRustle(now, { frequency: 4960, end: 3200, length: .034, level: release ? .26 : .16 });
+    cardRustle(now + .019, { frequency: 3550, end: 2100, length: .045, level: release ? .21 : .10 });
+    if (release) {
+      cardRustle(now + .039, { frequency: 2700, end: 1450, length: .073, level: .16, attack: .005 });
+    }
+  }
+
+  function shuffleCards(count, delay, spacing) {
+    if (!context || !enabled) return;
+    const start = context.currentTime + delay / 1000;
+    for (let index = 0; index < count; index += 1) {
+      const at = start + index * spacing / 1000;
+      cardRustle(at, { frequency: 1770 + index * 170, end: 920, length: .115, level: .17, attack: .016 });
+      cardRustle(at + .024, { frequency: 2890, end: 1560, length: .042, level: .10 });
+    }
+  }
+
+  function flipCard() {
+    if (!context || !enabled) return;
+    const now = context.currentTime;
+    cardRustle(now, { frequency: 1850, end: 2820, length: .082, level: .20, attack: .012 });
+    cardRustle(now + .064, { frequency: 1240, end: 720, length: .050, level: .22 });
+  }
+
+  function sleeveCard() {
+    if (!context || !enabled) return;
+    const now = context.currentTime;
+    cardRustle(now, { frequency: 1150, end: 670, length: .138, level: .18, attack: .025 });
+    cardRustle(now + .083, { frequency: 530, end: 340, length: .073, level: .24 });
+  }
+
+  function pauseCards() {
+    stopScene(cards, .006, .025);
+    cards = undefined;
+  }
+
   for (const button of buttons) {
     button.addEventListener("click", () => {
       enabled = !enabled;
@@ -495,6 +548,7 @@ export function initializeSiteAudio() {
         pauseHockey();
         pauseSoccer();
         pauseSkating();
+        pauseCards();
       }
       if (context) master.gain.setTargetAtTime(enabled ? .74 : 0, context.currentTime, .025);
       syncButtons();
@@ -518,6 +572,11 @@ export function initializeSiteAudio() {
     updateSkating,
     skateLanding,
     pauseSkating,
+    tearCardFoil,
+    shuffleCards,
+    flipCard,
+    sleeveCard,
+    pauseCards,
     prepareSoccer() { if (enabled) prepare("crowd"); },
     prepareRace() { if (enabled) prepare("crowd"); },
     updateRace(state) {

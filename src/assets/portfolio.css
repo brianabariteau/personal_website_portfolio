@@ -1941,6 +1941,12 @@ button.chapter-location {
   border-bottom: 1px solid #c6a6746b;
   background: #192c26;
 }
+.cards-desk-actions {
+  display: flex;
+  gap: .4rem;
+  flex-shrink: 0;
+}
+.cards-desk-actions button { white-space: nowrap; }
 .cards-desk-header h2, .cards-panel-header h3 { margin: 0; font: 400 clamp(1.2rem, 3.8vw, 2.25rem)/1.04 var(--serif); }
 .cards-panel-header h3 { font-size: clamp(1.25rem, 2.6vw, 1.85rem); }
 .cards-desk {
