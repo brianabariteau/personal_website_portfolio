@@ -8,8 +8,10 @@ export const HOCKEY_CARD_SERIES = {
 export const CARDS_PER_PACK = 3;
 const SERIES_KEYS = Object.keys(HOCKEY_CARD_SERIES);
 const CARD_POSITIONS = { F: "Forward", D: "Defence", G: "Goaltender" };
+const DOBES_VETERAN_CARD = "veteran-jakub-dobes";
+const DOBES_YOUNG_GUN_CARD = "young-jakub-dobes";
 
-// Young Guns eligibility is fixed at 23 and under for the December 2026 edition.
+// Young Guns are generally 23 and under. Dobeš qualifies based on recent rookie eligibility.
 const HOCKEY_CARD_ROSTERS = [
   {
     id: "canadiens", city: "Montréal", team: "Canadiens", code: "MTL",
@@ -42,7 +44,7 @@ const HOCKEY_CARD_ROSTERS = [
     ],
     illustrations: [
       "Cole Caufield", "Nick Suzuki", "Juraj Slafkovský", "Lane Hutson", "Ivan Demidov",
-      "Arber Xhekaj", "Jakub Dobeš", "Jacob Fowler", "Oliver Kapanen",
+      "Arber Xhekaj", "Jakub Dobeš", "Jacob Fowler", "Oliver Kapanen", "Kaiden Guhle",
     ],
   },
   {
@@ -74,7 +76,7 @@ const HOCKEY_CARD_ROSTERS = [
     ],
     illustrations: [
       "Macklin Celebrini", "Igor Chernyshov", "Michael Misa", "Kiefer Sherwood", "Will Smith",
-      "Ivar Stenberg", "Luca Cagnoni", "Sam Dickinson", "Yaroslav Askarov",
+      "Ivar Stenberg", "Luca Cagnoni", "Sam Dickinson", "Yaroslav Askarov", "Tyler Toffoli",
     ],
   },
 ];
@@ -84,10 +86,14 @@ export const HOCKEY_CARD_SETS = HOCKEY_CARD_ROSTERS.map(({ id, city, team, code,
     name, position: CARD_POSITIONS[position], young,
     slug: name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-"),
   }));
+  // Append Dobeš to Young Guns to preserve the existing card numbers.
+  const dobes = roster.find(player => player.slug === "jakub-dobes");
+  const young = roster.filter(player => player.young);
+  if (dobes) young.push(dobes);
   const members = {
     base: roster,
-    veteran: roster.filter(player => !player.young),
-    young: roster.filter(player => player.young),
+    veteran: roster.filter(player => !player.young && player !== dobes),
+    young,
     illustrated: illustrations.map(name => roster.find(player => player.name === name)),
   };
   const series = Object.fromEntries(SERIES_KEYS.map(key => [key, members[key].map((player, index) => ({
@@ -105,13 +111,17 @@ export const HOCKEY_CARD_SETS = HOCKEY_CARD_ROSTERS.map(({ id, city, team, code,
 
 function restoreTeamCollection(set, saved) {
   const binder = Object.fromEntries(set.cards.map(({ id }) => {
-    const count = saved?.binder?.[id];
+    const count = saved?.binder?.[id] ??
+      (id === DOBES_YOUNG_GUN_CARD ? saved?.binder?.[DOBES_VETERAN_CARD] : undefined);
     return [id, Number.isSafeInteger(count) && count > 0 ? count : 0];
   }));
-  const validPack = Array.isArray(saved?.pack) && saved.pack.length === CARDS_PER_PACK &&
-    saved.pack.every(card => set.byId.has(card?.id)) &&
-    new Set(saved.pack.map(card => card.id)).size === CARDS_PER_PACK;
-  const pack = validPack ? saved.pack.map(({ id, revealed, filed }) => ({
+  const savedPack = Array.isArray(saved?.pack) && saved.pack.length === CARDS_PER_PACK
+    ? saved.pack.map(card => card?.id === DOBES_VETERAN_CARD ? { ...card, id: DOBES_YOUNG_GUN_CARD } : card)
+    : [];
+  const validPack = savedPack.length === CARDS_PER_PACK &&
+    savedPack.every(card => set.byId.has(card?.id)) &&
+    new Set(savedPack.map(card => card.id)).size === CARDS_PER_PACK;
+  const pack = validPack ? savedPack.map(({ id, revealed, filed }) => ({
     id, revealed: revealed === true || filed === true, filed: filed === true && binder[id] > 0,
   })) : [];
   return { binder, pack };

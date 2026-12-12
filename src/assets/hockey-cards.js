@@ -11,6 +11,10 @@ const FOIL_ARTWORK = {
   canadiens: new URL("./canadiens-card-illustrations-v2.webp", import.meta.url).href,
   sharks: new URL("./sharks-card-illustrations-v2.webp", import.meta.url).href,
 };
+const FOIL_PORTRAITS = {
+  "kaiden-guhle": new URL("./foil-kaiden-guhle.webp", import.meta.url).href,
+  "tyler-toffoli": new URL("./foil-tyler-toffoli.webp", import.meta.url).href,
+};
 const NHL_STATS_DATE_LABEL = new Intl.DateTimeFormat("en-CA", {
   dateStyle: "medium", timeZone: "UTC",
 }).format(new Date(HOCKEY_STATS_DATE + "T00:00:00Z"));
@@ -47,20 +51,23 @@ function createHockeyCardFace(card, set, thumbnail = false) {
   const art = document.createElement("div");
   art.className = "cards-card-art";
   const illustrated = card.series === "illustrated";
+  const foilPortrait = illustrated && FOIL_PORTRAITS[card.player];
   const photo = HOCKEY_CARD_PHOTOS[card.player];
   if (illustrated || photo) {
     art.setAttribute("aria-hidden", "true");
     const portrait = document.createElement("img");
-    portrait.src = illustrated ? FOIL_ARTWORK[set.id] : photo.url;
+    portrait.src = illustrated ? foilPortrait || FOIL_ARTWORK[set.id] : photo.url;
     if (!illustrated && photo.position) portrait.style.objectPosition = photo.position;
     portrait.alt = "";
     portrait.draggable = false;
     if (illustrated) {
-      art.classList.add("cards-art-atlas");
       const tile = document.createElement("div");
       tile.className = "cards-art-tile";
-      tile.style.setProperty("--art-column", card.index % 3);
-      tile.style.setProperty("--art-row", Math.floor(card.index / 3));
+      if (!foilPortrait) {
+        art.classList.add("cards-art-atlas");
+        tile.style.setProperty("--art-column", card.index % 3);
+        tile.style.setProperty("--art-row", Math.floor(card.index / 3));
+      }
       tile.append(portrait);
       art.append(tile);
     } else {

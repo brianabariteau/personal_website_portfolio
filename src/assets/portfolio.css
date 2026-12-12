@@ -2262,7 +2262,7 @@ button.chapter-location {
   height: 100%;
   object-fit: cover;
 }
-.cards-art-atlas {
+.cards-face-illustrated .cards-card-art {
   display: grid;
   width: 100%;
   place-items: center;
@@ -2276,7 +2276,7 @@ button.chapter-location {
   overflow: hidden;
   background: var(--club-dark);
 }
-.cards-art-tile img {
+.cards-art-atlas .cards-art-tile img {
   position: absolute;
   /* Keep the crop inside its cell, including at fractional pixel sizes. */
   top: calc(var(--art-row) * -104% - 2%);

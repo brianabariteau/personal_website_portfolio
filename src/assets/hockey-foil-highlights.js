@@ -9,9 +9,9 @@ function nhlGameClip(clipTitle, clipUrl) {
 
 export const HOCKEY_FOIL_HIGHLIGHTS = {
   "cole-caufield": {
-    text: "His first NHL goal was the overtime winner in a 3–2 victory over Ottawa on May 1, 2021.",
-    url: "https://www.nhl.com/news/ottawa-senators-montreal-canadiens-game-recap-324220454",
-    video: nhlHighlightVideo("6335903080112"),
+    text: "His 50th goal of 2025–26 made him the first Canadien since Stéphane Richer to hit 50.",
+    url: "https://www.nhl.com/news/cole-caufield-scores-50th-goal-of-the-season",
+    ...nhlGameClip("50th goal of the season against Tampa Bay", "https://www.nhl.com/video/topic/highlights/cole-caufield-with-a-goal-vs-tampa-bay-lightning-6392834658112"),
   },
   "nick-suzuki": {
     text: "In 2025–26, he became the first Canadien since Mats Näslund in 1985–86 to reach 100 points in a season.",
@@ -41,17 +41,22 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
   "jakub-dobes": {
     text: "In his NHL debut, he stopped all 34 Florida shots to become the fifth Canadiens goalie with a debut shutout.",
     url: "https://www.nhl.com/video/dobes-records-first-shutout-in-nhl-debut-6366512698112",
-    video: nhlHighlightVideo("6366512698112"),
+    ...nhlGameClip("Split save on Konsta Helenius", "https://www.nhl.com/video/topic/playoffs/2026/series-i-video/buf-mtl-dobes-with-a-great-save-against-konsta-helenius-6395379501112"),
   },
   "jacob-fowler": {
     text: "He stopped all 31 shots against Pittsburgh to earn his first NHL shutout on Dec. 20, 2025.",
     url: "https://www.nhl.com/news/pittsburgh-penguins-montreal-canadiens-game-recap-december-20-2025",
-    video: nhlHighlightVideo("6386777155112"),
+    ...nhlGameClip("Point-blank glove save on Mark Scheifele", "https://www.nhl.com/video/fowler-snares-scheifele-s-point-blank-chance-6407665610112"),
   },
   "oliver-kapanen": {
     text: "He turned a Toronto turnover into a shorthanded goal, the first of his NHL career, on opening night in 2025.",
     url: "https://www.nhl.com/video/mtl-tor-kapanen-scores-shg-against-anthony-stolarz-6382396384112",
     video: nhlHighlightVideo("6382396384112"),
+  },
+  "kaiden-guhle": {
+    text: "His wrist shot from the point beat Winnipeg 2–1 in the 2026 Heritage Classic.",
+    url: "https://www.nhl.com/news/montreal-canadiens-winnipeg-jets-heritage-classic-game-recap-october-25-2026",
+    ...nhlGameClip("Heritage Classic game-winner against Winnipeg", "https://www.nhl.com/video/topic/heritage-classic/mtl-wpg-guhle-scores-goal-against-stuart-skinner-6407399063112"),
   },
   "macklin-celebrini": {
     text: "At 17, he became the youngest Hobey Baker Award winner while playing for Boston University in 2024.",
@@ -97,5 +102,10 @@ export const HOCKEY_FOIL_HIGHLIGHTS = {
     text: "He dived across the crease to glove away Drake Batherson’s shot in Ottawa on Oct. 22, 2026.",
     url: "https://www.nhl.com/news/save-of-season-san-jose-sharks-yaroslav-askarov",
     video: nhlHighlightVideo("6407596347112"),
+  },
+  "tyler-toffoli": {
+    text: "He scored twice on the power play to help San Jose come back and beat Dallas 5–4 in overtime.",
+    url: "https://www.nhl.com/sharks/news/dallas-stars-san-jose-sharks-game-recap-january-10-2026-x5836",
+    ...nhlGameClip("Overtime winner against Dallas", "https://www.nhl.com/video/topic/highlights/dal-sjs-toffoli-scores-ppg-against-casey-desmith-6387541376112"),
   },
 };
