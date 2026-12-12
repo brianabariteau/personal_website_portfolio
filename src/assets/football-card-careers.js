@@ -3,7 +3,7 @@
 // counts towards the top-flight total. A shared season counts once overall.
 export const FOOTBALL_CAREER_DATE = "Dec 9, 2026";
 
-function seasons(first, last = first) {
+export function seasons(first, last = first) {
   return Array.from({ length: last - first + 1 }, (_, index) => {
     const year = first + index;
     return year + "–" + String(year + 1).slice(-2);
@@ -142,14 +142,16 @@ const youthCareers = {
 export function footballCareer(player) {
   const clubs = seniorClubs[player];
   if (clubs) {
+    const firstTeam = clubs.find(([club]) => club === "Liverpool")[1];
     return {
       clubs,
-      liverpool: clubs.find(([club]) => club === "Liverpool")[1],
+      liverpool: firstTeam,
+      firstTeam,
       topFlight: new Set(clubs.flatMap(([, played, league = played]) => league)).size,
     };
   }
   const [liverpool, academy] = youthCareers[player];
-  return { liverpool, academy };
+  return { liverpool, firstTeam: liverpool, academy };
 }
 
 export function footballSeasonRanges(played) {

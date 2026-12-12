@@ -83,3 +83,66 @@ export const FOOTBALL_FOIL_HIGHLIGHTS = {
     "https://www.liverpoolfc.com/news/he-took-us-victory-tribute-diogo-jota",
   ),
 };
+
+export const BARCELONA_FOIL_HIGHLIGHTS = {
+  pedri: footballHighlight(
+    "Long-range opener in the Copa del Rey final",
+    "Pedri curled in the opening goal from outside the box as Barça beat Real Madrid 3–2 after extra time in the 2025 final.",
+    "XaqTIMmxc64",
+    "https://www.fcbarcelona.com/en/football/first-team/news/4254744/fc-barcelona-32-real-madrid-kings-of-the-cup",
+  ),
+  gavi: footballHighlight(
+    "A goal and two assists in the Supercopa final",
+    "Gavi opened the scoring and set up both other goals in a 3–1 Clásico win. He was named player of the match.",
+    "babWaGuM22w",
+    "https://rfef.es/en/noticias/gavi-man-match-of-the-supercopa-final",
+  ),
+  "roony-bardghji": footballHighlight(
+    "First Barça goal at Real Betis",
+    "Bardghji turned inside and scored his first competitive Barça goal in a 5–3 away win over Real Betis.",
+    "2IEj4G166aU",
+    "https://www.fcbarcelona.com/en/football/first-team/news/4415591/roony-bardghji-scores-first-goal-for-fc-barcelona/",
+  ),
+  "wojciech-szczesny": footballHighlight(
+    "Best Serie A saves for Juventus",
+    "Serie A’s collection of Szczęsny’s stops from the 2022–23 season with Juventus shows how he reacts at close range.",
+    "1qwRHQ8dRE0",
+    "https://www.fcbarcelona.com/en/football/first-team/jugadores/3543/wojciech-szczesny",
+  ),
+  raphinha: footballHighlight(
+    "First Barça hat-trick against Valladolid",
+    "Raphinha opened the scoring and added two goals after halftime as Barça beat Valladolid 7–0.",
+    "kVI6EAbINag",
+    "https://www.fcbarcelona.com/en/news/4102104/fc-barcelona-7-0-real-valladolid-magnificent-seven/amp",
+  ),
+  "fermin-lopez": footballHighlight(
+    "Both goals in a win at Almería",
+    "Fermín headed in a cross from Héctor Fort and swept home a pass from Sergi Roberto in a 2–0 league win.",
+    "jNJONl71LRE",
+    "https://www.fcbarcelona.com/en/football/first-team/news/4017390/almera-02-fc-barcelona-fermns-double-salute",
+  ),
+  "pau-cubarsi": footballHighlight(
+    "First Barça goal in an eight-goal cup tie",
+    "Cubarsí headed in his first senior Barça goal from a corner in the 4–4 Copa del Rey semifinal first leg against Atlético Madrid.",
+    "wIKJLNL7Mnc",
+    "https://www.fcbarcelona.com/en/news/4223961/pau-cubarsi-scores-first-blaugrana-goal",
+  ),
+  "joao-cancelo": footballHighlight(
+    "89th-minute winner against Celta",
+    "Cancelo finished a cross from Gavi to complete Barça’s comeback from 2–0 down to win 3–2.",
+    "c_MZuggoJXA",
+    "https://www.fcbarcelona.com/en/football/first-team/news/3695864/fc-barcelona-3-2-celta-vigo-titanic-turnaround",
+  ),
+  "marc-bernal": footballHighlight(
+    "First senior Barça goal against Mallorca",
+    "Bernal dribbled into the area and finished to seal a 3–0 win at Camp Nou in February 2026.",
+    "e31QoWlxPqk",
+    "https://www.fcbarcelona.com/en/news/4446234/fc-barcelona-3-0-mallorca-rock-solid",
+  ),
+  "joan-garcia": footballHighlight(
+    "One-handed save in the Barcelona derby",
+    "García clawed away Pere Milla’s close-range header on his return to Espanyol. LaLiga named it January’s save of the month.",
+    "AzKU7I9y0wk",
+    "https://www.fcbarcelona.com/en/news/4440253/joan-garcia-wins-save-of-the-month-for-january/amp",
+  ),
+};
