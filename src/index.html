@@ -205,7 +205,41 @@
             </section>
             <section class="paper-content chapter" data-book-page="experience" aria-labelledby="experience">
               <header class="chapter-heading"><h2 id="experience" tabindex="-1">Experience</h2></header>
-              <p>This page is for work experience, volunteering, community involvement, and hackathon highlights.</p>
+              <div class="skate-launch" data-skate-launch hidden>
+                <button class="skate-entry" type="button" data-skate-enter aria-haspopup="dialog">
+                  <canvas width="960" height="540" aria-hidden="true"></canvas>
+                  <span class="game-invitation">Enter the rink</span>
+                </button>
+                <button class="skate-list-link" type="button" data-skate-record aria-haspopup="dialog">Experience clipboard</button>
+              </div>
+              <div class="skate-experience" data-skate-experience>
+                <section>
+                  <h3>Hackathons</h3>
+                  <dl>
+                    <div>
+                      <dt>ConUHacks</dt>
+                      <dd>Participant · January 24–25, 2026</dd>
+                    </div>
+                    <div>
+                      <dt>JACHacks 2026</dt>
+                      <dd>Team participant · April 11–12, 2026</dd>
+                    </div>
+                  </dl>
+                </section>
+                <section>
+                  <h3>School projects</h3>
+                  <dl>
+                    <div>
+                      <dt>Coursework group projects</dt>
+                      <dd>I’ve worked on group projects across several semesters at John Abbott College.</dd>
+                    </div>
+                    <div>
+                      <dt>MythoBattle · Web Programming I</dt>
+                      <dd>I developed a Greek mythology browser game and implemented its controls, game logic, and scoring.</dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
             </section>
             <section class="paper-content chapter" data-book-page="skills" aria-labelledby="skills">
               <header class="chapter-heading chapter-venue-heading">
@@ -312,6 +346,41 @@
       </div>
     </main>
     <dialog class="race-immersive" aria-label="Circuit Gilles-Villeneuve race"></dialog>
+    <dialog class="skate-dialog" data-skate-dialog aria-label="Figure skating rink">
+      <div class="skate-game">
+        <header class="skate-hud">
+          <p data-skate-hint role="status">Find the coach by the boards.</p>
+          <div class="skate-buttons">
+            <button type="button" data-skate-nearby aria-haspopup="dialog" hidden>Talk to coach</button>
+            <button type="button" data-skate-close>Back to book</button>
+          </div>
+        </header>
+        <div class="skate-arena">
+          <canvas tabindex="0" aria-label="Third-person figure skating rink" aria-describedby="skate-keys"></canvas>
+          <button class="skate-coach" type="button" data-skate-coach aria-haspopup="dialog" hidden>Coach</button>
+        </div>
+        <div class="skate-controls">
+          <div class="skate-buttons" role="group" aria-label="Skate">
+            <button type="button" data-skate-direction="left" aria-label="Turn left">←</button>
+            <button type="button" data-skate-direction="up" aria-label="Skate forward">↑</button>
+            <button type="button" data-skate-direction="down" aria-label="Brake or skate back">↓</button>
+            <button type="button" data-skate-direction="right" aria-label="Turn right">→</button>
+          </div>
+          <div class="skate-buttons">
+            <button type="button" data-skate-trick="spin" aria-keyshortcuts="X">Spin</button>
+            <button type="button" data-skate-trick="jump" aria-keyshortcuts="Space">Jump</button>
+          </div>
+          <p id="skate-keys">Arrows/WASD skate · X spin · Space jump · E talk to coach</p>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="skate-clipboard" data-skate-clipboard aria-labelledby="skate-clipboard-title">
+      <header>
+        <h2 id="skate-clipboard-title" tabindex="-1">Experience clipboard</h2>
+        <button type="button" data-skate-clipboard-close aria-label="Close experience clipboard">×</button>
+      </header>
+      <div class="skate-experience" data-skate-clipboard-content></div>
+    </dialog>
     <dialog class="hockey-dialog" data-hockey-dialog aria-label="Hockey at the Bell Centre">
       <div class="hockey-game">
         <header class="hockey-hud">
