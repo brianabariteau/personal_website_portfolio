@@ -328,6 +328,13 @@
             </section>
             <section class="paper-content chapter" data-book-page="interests" aria-labelledby="interests">
               <header class="chapter-heading"><h2 id="interests" tabindex="-1">Off the Clock</h2></header>
+              <button class="cards-entry" type="button" data-cards-enter aria-haspopup="dialog" hidden>
+                <span class="cards-entry-scene" aria-hidden="true">
+                  <span class="cards-entry-album"><span></span><span></span><span></span></span>
+                  <span class="cards-wrapper"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></span>
+                </span>
+                <span class="game-invitation">Open the collection</span>
+              </button>
               <dl class="interest-list">
                 <div><dt>Motorsport</dt><dd>Formula 1, Formula E, and WEC</dd></div>
                 <div><dt>Soccer and hockey</dt><dd>Watching matches and collecting hockey cards</dd></div>
@@ -494,6 +501,42 @@
       </header>
       <div class="soccer-record"></div>
       <button type="button" data-soccer-all hidden>Full education record</button>
+    </dialog>
+    <dialog class="cards-dialog" data-cards-dialog aria-labelledby="cards-title">
+      <header class="cards-desk-header">
+        <h2 id="cards-title">The card collection</h2>
+        <button type="button" data-cards-close autofocus>Back to book</button>
+      </header>
+      <div class="cards-desk">
+        <section class="cards-tray" aria-labelledby="cards-pack-title">
+          <header class="cards-panel-header">
+            <h3 id="cards-pack-title">Pack opening</h3>
+            <p data-cards-instructions>Open a pack to pull three cards.</p>
+          </header>
+          <div class="cards-unopened" data-cards-unopened>
+            <div class="cards-wrapper" aria-hidden="true"><small>Hockey</small><strong>Rinkside</strong><span>Trading cards</span></div>
+          </div>
+          <ul class="cards-pulls" data-cards-pulls aria-label="Cards from this pack" hidden></ul>
+          <div class="cards-pack-actions">
+            <button class="cards-primary" type="button" data-cards-open>Open a pack</button>
+          </div>
+        </section>
+        <section class="cards-binder" aria-labelledby="cards-binder-title">
+          <header class="cards-panel-header">
+            <h3 id="cards-binder-title">Collection binder</h3>
+            <div class="cards-progress"><span data-cards-count></span><progress data-cards-progress aria-label="Cards collected"></progress></div>
+          </header>
+          <div class="cards-sleeve-page">
+            <ol class="cards-sleeves" data-cards-sleeves aria-label="Binder sleeves"></ol>
+          </div>
+          <nav class="cards-pagination" aria-label="Binder pages">
+            <button type="button" data-cards-page="-1" aria-label="Previous binder page">←</button>
+            <span data-cards-page-count aria-live="polite"></span>
+            <button type="button" data-cards-page="1" aria-label="Next binder page">→</button>
+          </nav>
+        </section>
+      </div>
+      <p class="cards-status" data-cards-status role="status"></p>
     </dialog>
     <template data-soccer-stadium-list>
       <dl class="soccer-stadium-list">

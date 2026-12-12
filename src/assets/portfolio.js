@@ -2,6 +2,7 @@ import { initializeProjectRace } from "./project-race.js";
 import { initializeHockeySkills } from "./hockey-skills.js";
 import { initializeSoccerEducation } from "./soccer-education.js";
 import { initializeSkatingExperience } from "./skating-experience.js";
+import { initializeHockeyCards } from "./hockey-cards.js";
 import { initializeSiteAudio } from "./site-audio.js";
 
 const entrance = document.querySelector(".entrance");
@@ -29,6 +30,7 @@ const projectRace = initializeProjectRace(portfolio.querySelector("[data-project
 const hockeySkills = initializeHockeySkills(portfolio.querySelector('[data-book-page="skills"]'), siteAudio);
 const soccerEducation = initializeSoccerEducation(portfolio.querySelector('[data-book-page="education"]'), siteAudio);
 const skatingExperience = initializeSkatingExperience(portfolio.querySelector('[data-book-page="experience"]'), siteAudio);
+const hockeyCards = initializeHockeyCards(portfolio.querySelector('[data-book-page="interests"]'));
 
 const pages = [...readingPage.querySelectorAll("[data-book-page]")];
 const introduction = pages[0];
@@ -60,6 +62,7 @@ function showLibrary(focus = false) {
   hockeySkills?.setActive(false);
   soccerEducation?.setActive(false);
   skatingExperience?.setActive(false);
+  hockeyCards?.setActive(false);
   entrance.hidden = false;
   portfolio.hidden = true;
   if (focus) {
@@ -91,6 +94,7 @@ function displayPage(index, focus) {
   hockeySkills?.setActive(activePage.dataset.bookPage === "skills");
   soccerEducation?.setActive(activePage.dataset.bookPage === "education");
   skatingExperience?.setActive(activePage.dataset.bookPage === "experience");
+  hockeyCards?.setActive(activePage.dataset.bookPage === "interests");
   previous.disabled = contentsButton.disabled = index === 0;
   next.disabled = index === pages.length - 1;
   pageCount.textContent = `Page ${index + 1} of ${pages.length}`;
