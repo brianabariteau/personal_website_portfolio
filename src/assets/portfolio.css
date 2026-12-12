@@ -757,6 +757,13 @@ h1:focus, h2:focus { outline: none; }
 .page-intro em { white-space: nowrap; }
 .page-gesture { margin: .55rem 0 0; color: #654632; }
 .chapter p { margin: 0; max-width: 46ch; }
+.reading-page .about-chapter {
+  align-content: safe center;
+  gap: .75em;
+  overflow-y: auto;
+}
+.about-chapter p { max-width: 60ch; }
+.about-chapter:focus-visible { outline-offset: -4px; }
 .profile-links {
   display: flex;
   flex-wrap: wrap;
